@@ -250,11 +250,30 @@ function gameReducer(state, action) {
 }
 
 export function GameProvider({ children, isDisplay = false }) {
-  const [state, dispatch] = useReducer(gameReducer, INITIAL_STATE, () => {
-    // Both host AND display: restore state from localStorage on mount
+  const [state, rawDispatch] = useReducer(gameReducer, INITIAL_STATE, () => {
     const saved = readSavedState();
     return saved || INITIAL_STATE;
   });
+
+  const prevStateRef = useRef(null);
+  const currentStateRef = useRef(state);
+  currentStateRef.current = state;
+
+  const dispatch = (action) => {
+    if (action.type !== '_SYNC') {
+      prevStateRef.current = currentStateRef.current;
+    }
+    rawDispatch(action);
+  };
+
+  const undo = () => {
+    if (prevStateRef.current) {
+      rawDispatch({ type: '_SYNC', payload: prevStateRef.current });
+      prevStateRef.current = null;
+    }
+  };
+
+  const canUndo = prevStateRef.current !== null;
 
   // HOST: persist every state change to localStorage
   useEffect(() => {
@@ -274,12 +293,11 @@ export function GameProvider({ children, isDisplay = false }) {
       if (raw && raw !== lastRaw) {
         lastRaw = raw;
         try {
-          dispatch({ type: '_SYNC', payload: JSON.parse(raw) });
+          rawDispatch({ type: '_SYNC', payload: JSON.parse(raw) });
         } catch (e) { /* ignore */ }
       }
     };
 
-    // Immediate check
     tick();
 
     const id = setInterval(tick, 200);
@@ -287,7 +305,7 @@ export function GameProvider({ children, isDisplay = false }) {
   }, [isDisplay]);
 
   return (
-    <GameContext.Provider value={{ state, dispatch, isDisplay }}>
+    <GameContext.Provider value={{ state, dispatch, undo, canUndo, isDisplay }}>
       {children}
     </GameContext.Provider>
   );

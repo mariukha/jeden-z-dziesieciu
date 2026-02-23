@@ -6,6 +6,7 @@ import Stage3Screen from './components/Stage3Screen';
 import ResultsScreen from './components/ResultsScreen';
 import DisplayScreen from './components/DisplayScreen';
 import { useGame } from './context/GameContext';
+import { useQuestions } from './hooks/useQuestions';
 import { useEffect } from 'react';
 
 const IS_DISPLAY = window.location.hash === '#display';
@@ -32,16 +33,41 @@ function getInitialTheme() {
 applyTheme(getInitialTheme());
 
 function GameApp() {
-  const { state } = useGame();
+  const { state, undo, canUndo } = useGame();
+  const { prev: prevQuestion } = useQuestions();
 
-  switch (state.stage) {
-    case 'setup': return <SetupScreen themes={THEMES} onTheme={applyTheme} currentTheme={getInitialTheme()} />;
-    case 'stage1': return <Stage1Screen />;
-    case 'stage2': return <Stage2Screen />;
-    case 'stage3': return <Stage3Screen />;
-    case 'results': return <ResultsScreen />;
-    default: return <SetupScreen themes={THEMES} onTheme={applyTheme} currentTheme={getInitialTheme()} />;
-  }
+  const handleUndo = () => {
+    undo();
+    prevQuestion();
+  };
+
+  const showUndo = state.stage !== 'setup' && state.stage !== 'results';
+
+  const stageContent = (() => {
+    switch (state.stage) {
+      case 'setup': return <SetupScreen themes={THEMES} onTheme={applyTheme} currentTheme={getInitialTheme()} />;
+      case 'stage1': return <Stage1Screen />;
+      case 'stage2': return <Stage2Screen />;
+      case 'stage3': return <Stage3Screen />;
+      case 'results': return <ResultsScreen />;
+      default: return <SetupScreen themes={THEMES} onTheme={applyTheme} currentTheme={getInitialTheme()} />;
+    }
+  })();
+
+  return (
+    <>
+      {stageContent}
+      {showUndo && (
+        <button
+          className="undo-btn"
+          onClick={handleUndo}
+          title="Cofnij ostatnią akcję"
+        >
+          ↩
+        </button>
+      )}
+    </>
+  );
 }
 
 export default function App() {
@@ -78,7 +104,7 @@ export default function App() {
           <GameApp />
           <div className="display-link-bar">
             <a href="/#display" target="_blank" rel="noopener noreferrer">
-              Otwórz widok dla projektora
+              Otwórz widok dla graczy
             </a>
           </div>
         </div>

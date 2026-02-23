@@ -78,12 +78,6 @@ export default function SetupScreen({ themes = [], onTheme, currentTheme = 'midn
                 </button>
             </div>
 
-            {state.players.length === 0 && (
-                <button className="btn btn--ghost btn--sm" onClick={loadPreset}>
-                    Załaduj przykładowych graczy
-                </button>
-            )}
-
             <div className="setup-players">
                 {state.players.map((p) => (
                     <div key={p.id} className="setup-row">

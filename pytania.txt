@@ -1,0 +1,381 @@
+
+🔬 Kategoria: NAUKA I TECHNIKA
+
+Pytanie: Jak nazywa się barwnik odpowiedzialny za zielony kolor roślin?
+Odpowiedź: Chlorofil.
+
+Pytanie: Który organ w ciele człowieka jest największy pod względem powierzchni?
+Odpowiedź: Skóra.
+
+Pytanie: Ile par chromosomów posiada zdrowy człowiek?
+Odpowiedź: 23 pary (łącznie 46).
+
+Pytanie: Czy wirusy można leczyć antybiotykami?
+Odpowiedź: Nie (antybiotyki działają na bakterie).
+
+Pytanie: Jak nazywa się kwas, który stanowi nasz kod genetyczny? (Podaj skrót).
+Odpowiedź: DNA.
+
+Pytanie: Gdzie w ciele człowieka znajdują się najmniejsze kości (młoteczek, kowadełko i strzemiączko)?
+Odpowiedź: W uchu środkowym.
+
+Pytanie: Która grupa krwi jest uznawana za "uniwersalnego dawcę"?
+Odpowiedź: Grupa 0 (dokładnie 0 Rh-).
+
+Pytanie: Jak nazywa się proces, w którym rośliny przekształcają energię świetlną w energię chemiczną?
+Odpowiedź: Fotosynteza.
+
+Pytanie: Ile komór posiada serce dorosłego człowieka?
+Odpowiedź: Cztery.
+
+Pytanie: Jak nazywa się substancja, która nadaje skórze i włosom ciemny barwnik oraz chroni przed promieniowaniem UV?
+Odpowiedź: Melanina.
+
+Pytanie: Ile kości posiada przeciętnie dorosły człowiek? (Dopuszczalny błąd +/- 5).
+Odpowiedź: 206.
+
+Pytanie: Ile wynosi prawidłowa temperatura ciała człowieka?
+Odpowiedź: 36,6°C.
+
+Pytanie: Jak nazywa się największy narząd wewnętrzny człowieka?
+Odpowiedź: Wątroba.
+
+Pytanie: Jaki jest symbol chemiczny żelaza w tablicy Mendelejewa?
+Odpowiedź: Fe.
+
+Pytanie: W jakiej temperaturze Celsjusza woda (pod normalnym ciśnieniem) zaczyna wrzeć?
+Odpowiedź: 100 stopni.
+
+Pytanie: Jak nazywa się najlżejszy pierwiastek w układzie okresowym?
+Odpowiedź: Wodór.
+
+Pytanie: Jak brzmi popularne nazwisko uczonego, który sformułował trzy zasady dynamiki?
+Odpowiedź: Newton (Izaak Newton).
+
+Pytanie: Pod jaką nazwą chemiczną znamy popularną sól kuchenną?
+Odpowiedź: Chlorek sodu (NaCl).
+
+Pytanie: Jaki metal jest jedynym, który w temperaturze pokojowej występuje w stanie ciekłym?
+Odpowiedź: Rtęć.
+
+Pytanie: Z ilu atomów tlenu składa się cząsteczka ozonu?
+Odpowiedź: Z trzech.
+
+Pytanie: Który pierwiastek chemiczny jest głównym składnikiem diamentu oraz grafitu w ołówku?
+Odpowiedź: Węgiel.
+
+Pytanie: Jaki gaz z tablicy Mendelejewa jest niezbędny do procesu spalania?
+Odpowiedź: Tlen.
+
+Pytanie: Jak nazywa się najtwardszy minerał występujący w przyrodzie?
+Odpowiedź: Diament.
+
+Pytanie: Jaki gaz nadaje Słońcu energię dzięki reakcji termojądrowej?
+Odpowiedź: Wodór (w wyniku fuzji jądrowej).
+
+Pytanie: Jak nazywa się siła, która sprawia, że przedmioty spadają na ziemię?
+Odpowiedź: Grawitacja.
+
+Pytanie: Czy dźwięk rozchodzi się szybciej w powietrzu czy w wodzie?
+Odpowiedź: W wodzie.
+
+Pytanie: Jak nazywa się stan skupienia materii, który występuje np. w gwiazdach?
+Odpowiedź: Plazma.
+
+Pytanie: Czy dźwięk rozchodzi się w próżni kosmicznej?
+Odpowiedź: Nie.
+
+Pytanie: Jak nazywa się jednostka oporu elektrycznego?
+Odpowiedź: Om.
+
+Pytanie: Jaką prędkość ma światło w próżni (w przybliżeniu)?
+Odpowiedź: 300 000 km/s.
+
+Pytanie: Kto sformułował ogólną teorię względności?
+Odpowiedź: Albert Einstein.
+
+Pytanie: Co oznacza skrót "WWW" w adresach stron internetowych?
+Odpowiedź: World Wide Web.
+
+Pytanie: Czy "Bluetooth" zawdzięcza swoją nazwę skandynawskiemu królowi, czy słynnemu dentyście?
+Odpowiedź: Królowi (Haraldowi Sinozębemu).
+
+Pytanie: Jak nazywa się charakterystyczny symbol "@" używany w adresach e-mail?
+Odpowiedź: Małpa (at).
+
+Pytanie: Ile bitów składa się na jeden bajt?
+Odpowiedź: Osiem.
+
+Pytanie: W którym roku Apple wypuścił pierwszego iPhone'a?
+Odpowiedź: 2007.
+
+Pytanie: Co oznacza skrót AI, który w ostatnim czasie zdominował świat technologii?
+Odpowiedź: Artificial Intelligence (Sztuczna Inteligencja).
+
+Pytanie: Jak nazywa się przyrząd do mierzenia ciśnienia atmosferycznego?
+Odpowiedź: Barometr.
+
+Pytanie: Jak nazywa się skala do pomiaru siły trzęsień ziemi?
+Odpowiedź: Skala Richtera.
+
+---
+
+📐 Kategoria: MATEMATYKA I LOGIKA
+
+Pytanie: Ile wynosi pierwiastek kwadratowy ze 144?
+Odpowiedź: 12.
+
+Pytanie: Jak nazywa się najdłuższy bok w trójkącie prostokątnym?
+Odpowiedź: Przeciwprostokątna.
+
+Pytanie: Ile wynosi suma kątów w każdym trójkącie?
+Odpowiedź: 180 stopni.
+
+Pytanie: Jak nazywa się liczba, która dzieli się tylko przez jeden i przez samą siebie?
+Odpowiedź: Liczba pierwsza.
+
+Pytanie: Pi to liczba niewymierna. Podaj jej przybliżenie do dwóch miejsc po przecinku.
+Odpowiedź: 3,14.
+
+Pytanie: Jak nazywa się system liczbowy oparty tylko na dwóch cyfrach: 0 i 1?
+Odpowiedź: System binarny (dwójkowy).
+
+Pytanie: Jak nazywa się pierwsza litera greckiego alfabetu, często używana w matematyce?
+Odpowiedź: Alfa.
+
+Pytanie: Ile wynosi 2 do potęgi 10?
+Odpowiedź: 1024.
+
+Pytanie: Jak nazywa się twierdzenie o zależności boków trójkąta prostokątnego?
+Odpowiedź: Twierdzenie Pitagorasa.
+
+Pytanie: Co jest cięższe: tona pierza czy tona żelaza?
+Odpowiedź: Ważą tyle samo (obie to jedna tona).
+
+Pytanie: Masz miskę z 6 jabłkami. Zabierasz 4 jabłka. Ile jabłek masz teraz?
+Odpowiedź: Cztery (te, które zabrałeś).
+
+Pytanie: Ile par zwierząt Mojżesz zabrał na arkę?
+Odpowiedź: Zero (to Noe budował arkę, nie Mojżesz).
+
+Pytanie: Jeśli w wyścigu wyprzedzisz osobę biegnącą na drugim miejscu, to na którym miejscu będziesz?
+Odpowiedź: Na drugim.
+
+Pytanie: Lekarz daje ci 3 tabletki i mówi, żebyś brał jedną co pół godziny. Ile czasu zajmie ci ich zażycie?
+Odpowiedź: Godzinę (pierwsza teraz, druga za 30 min, trzecia za 60 min).
+
+Pytanie: Jak nazywa się syn brata Twojego ojca?
+Odpowiedź: Brat cioteczny / Kuzyn.
+
+Pytanie: Rolnik ma 17 owiec. Wszystkie oprócz 9 uciekły. Ile owiec zostało?
+Odpowiedź: 9.
+
+Pytanie: Co jest mokre, im bardziej wysuszy?
+Odpowiedź: Ręcznik.
+
+Pytanie: Ile miesięcy w roku ma 28 dni?
+Odpowiedź: Wszystkie dwanaście (każdy miesiąc ma co najmniej 28 dni).
+
+---
+
+🌍 Kategoria: ŚWIAT, GEOGRAFIA I HISTORIA
+
+Pytanie: Jak nazywa się najsłynniejsza wieża w Paryżu?
+Odpowiedź: Wieża Eiffla.
+
+Pytanie: Jak nazywa się najwyższa góra świata?
+Odpowiedź: Mount Everest (Czomolungma).
+
+Pytanie: W jakim języku „Dziękuję" to „Merci"?
+Odpowiedź: W francuskim.
+
+Pytanie: Jak nazywa się największa wyspa na świecie?
+Odpowiedź: Grenlandia.
+
+Pytanie: Nad jaką rzeką leży miasto Londyn?
+Odpowiedź: Nad Tamizą.
+
+Pytanie: Który kraj jest najmniejszym państwem świata pod względem powierzchni?
+Odpowiedź: Watykan.
+
+Pytanie: Który ocean na Ziemi jest największy i najgłębszy?
+Odpowiedź: Ocean Spokojny (Pacyfik).
+
+Pytanie: Jak nazywa się stolica Australii?
+Odpowiedź: Canberra (nie Sydney!).
+
+Pytanie: W jakim kraju znajduje się Machu Picchu?
+Odpowiedź: W Peru.
+
+Pytanie: Jak nazywa się najdłuższa rzeka na świecie?
+Odpowiedź: Nil.
+
+Pytanie: Która Polka jako jedyna kobieta otrzymała dwie Nagrody Nobla w różnych dziedzinach?
+Odpowiedź: Maria Skłodowska-Curie.
+
+Pytanie: Który astronom „wstrzymał Słońce, ruszył Ziemię"?
+Odpowiedź: Mikołaj Kopernik.
+
+Pytanie: Jak nazywał się polski wynalazca lampy naftowej?
+Odpowiedź: Ignacy Łukasiewicz.
+
+Pytanie: Nad złamaniem kodu jakiej niemieckiej maszyny szyfrującej pracowali polscy matematycy przed II wojną światową?
+Odpowiedź: Enigmy.
+
+Pytanie: Jak nazywał się ostatni król Polski?
+Odpowiedź: Stanisław August Poniatowski.
+
+Pytanie: Które polskie miasto było pierwszą stolicą państwa?
+Odpowiedź: Gniezno.
+
+Pytanie: Jak nazywa się najstarsza uczelnia wyższa w Polsce, założona w 1364 roku?
+Odpowiedź: Uniwersytet Jagielloński (Akademia Krakowska).
+
+Pytanie: Jak nazywa się superkontynent, który istniał na Ziemi około 300 milionów lat temu?
+Odpowiedź: Pangea.
+
+Pytanie: Jaka warstwa atmosfery chroni nas przed szkodliwym promieniowaniem ultrafioletowym?
+Odpowiedź: Warstwa ozonowa (ozonosfera).
+
+Pytanie: Jak nazywa się nauka zajmująca się badaniem skamieniałości i dawnych form życia?
+Odpowiedź: Paleontologia.
+
+Pytanie: Co jest głównym składnikiem piasku (podaj nazwę chemiczną)?
+Odpowiedź: Krzemionka (tlenek krzemu).
+
+Pytanie: Która planeta jest najbliżej Słońca?
+Odpowiedź: Merkury.
+
+Pytanie: Jak nazywa się nasza galaktyka?
+Odpowiedź: Droga Mleczna.
+
+Pytanie: Która planeta w Układzie Słonecznym ma najbardziej widoczne pierścienie?
+Odpowiedź: Saturn.
+
+Pytanie: Która planeta w naszym układzie jest nazywana „Czerwoną Planetą"?
+Odpowiedź: Mars.
+
+Pytanie: Jak nazywa się najsłynniejszy teleskop kosmiczny, który w 2021 roku zastąpił Hubble'a?
+Odpowiedź: Teleskop Jamesa Webba.
+
+Pytanie: Jak nazywa się punkt w czasoprzestrzeni, z którego nawet światło nie może uciec?
+Odpowiedź: Czarna dziura.
+
+Pytanie: Co jest jednostką miary odległości, a nie czasu, mimo że ma w nazwie słowo "rok"?
+Odpowiedź: Rok świetlny.
+
+Pytanie: Jak nazywa się najbliższa Ziemi gwiazda?
+Odpowiedź: Słońce.
+
+Pytanie: W którym mieście znajduje się Koloseum?
+Odpowiedź: W Rzymie.
+
+---
+
+🐾 Kategoria: PRZYRODA I ZWIERZĘTA
+
+Pytanie: Który ptak jest symbolem mądrości, choć w rzeczywistości nie jest najinteligentniejszy?
+Odpowiedź: Sowa.
+
+Pytanie: Ile nóg ma pająk?
+Odpowiedź: Osiem.
+
+Pytanie: Jak nazywa się jedyny ssak, który potrafi latać?
+Odpowiedź: Nietoperz.
+
+Pytanie: Jak nazywa się największy lądowy ssak żyjący obecnie na Ziemi?
+Odpowiedź: Słoń afrykański.
+
+Pytanie: Jakiego koloru jest skóra niedźwiedzia polarnego pod białym futrem?
+Odpowiedź: Czarnego.
+
+Pytanie: Który ptak jako jedyny potrafi latać do tyłu?
+Odpowiedź: Koliber.
+
+Pytanie: Ile serc ma ośmiornica?
+Odpowiedź: Trzy.
+
+Pytanie: Czy byki naprawdę atakują na widok czerwonego koloru?
+Odpowiedź: Nie (są daltonistami, reagują na ruch płachty).
+
+Pytanie: Jak nazywa się najszybsze zwierzę lądowe na świecie?
+Odpowiedź: Gepard.
+
+Pytanie: Czy pająk jest owadem?
+Odpowiedź: Nie, jest pajęczakiem.
+
+Pytanie: Które zwierzę ma najdłuższy okres ciąży spośród ssaków lądowych?
+Odpowiedź: Słoń (około 22 miesiące).
+
+Pytanie: Jakie zwierzę potrafi spać z jednym otwartym okiem?
+Odpowiedź: Delfin.
+
+---
+
+🎬 Kategoria: KULTURA, SZTUKA I ROZRYWKA
+
+Pytanie: Jakiego koloru jest skóra postaci w serialu "The Simpsons"?
+Odpowiedź: Żółtego.
+
+Pytanie: Jak nazywa się rzeźba, którą otrzymują laureaci Nagrody Amerykańskiej Akademii Filmowej?
+Odpowiedź: Oscar.
+
+Pytanie: W którym mieście mieszka rodzina zastępcza, która przygarnęła niedźwiadka Paddingtona?
+Odpowiedź: W Londynie.
+
+Pytanie: Ile strun ma zazwyczaj gitara klasyczna?
+Odpowiedź: Sześć.
+
+Pytanie: Jak nazywa się słynny agent 007?
+Odpowiedź: James Bond.
+
+Pytanie: Jak ma na imię słynna lalka, która w 2023 roku doczekała się kinowego hitu z Margot Robbie?
+Odpowiedź: Barbie.
+
+Pytanie: Co jest jedyną słabością Supermana?
+Odpowiedź: Kryptonit.
+
+Pytanie: W którym mieście mieszka Sherlock Holmes?
+Odpowiedź: W Londynie.
+
+Pytanie: Jak nazywa się potwór z greckiej mitologii, który miał węże zamiast włosów?
+Odpowiedź: Meduza.
+
+Pytanie: Jak nazywa się magiczna mapa w Harrym Potterze, która pokazuje wszystkich ludzi w Hogwarcie?
+Odpowiedź: Mapa Huncwotów.
+
+Pytanie: Jak ma na imię bohater gry komputerowej, który ratuje księżniczkę Peach?
+Odpowiedź: Mario.
+
+Pytanie: Jak nazywa się japońska sztuka składania papieru?
+Odpowiedź: Origami.
+
+Pytanie: Jak nazywa się znak graficzny „#", powszechnie używany w mediach społecznościowych?
+Odpowiedź: Hashtag (lub kratka).
+
+Pytanie: Jak nazywamy osobę, która włada wieloma językami?
+Odpowiedź: Poliglota.
+
+Pytanie: Kto namalował obraz „Mona Lisa"?
+Odpowiedź: Leonardo da Vinci.
+
+Pytanie: Jak nazywa się najsłynniejsza symfonia Beethovena, znana jako „Oda do radości"?
+Odpowiedź: IX Symfonia.
+
+Pytanie: Czy pomidor, z punktu widzenia botaniki, jest warzywem czy owocem?
+Odpowiedź: Owocem (jagodą).
+
+Pytanie: Z jakiego kraju pochodzi ser feta?
+Odpowiedź: Z Grecji.
+
+Pytanie: Który napój gazowany był pierwotnie sprzedawany w aptekach jako lek na ból głowy?
+Odpowiedź: Coca-Cola.
+
+Pytanie: Jak nazywa się główny składnik meksykańskiego sosu guacamole?
+Odpowiedź: Awokado.
+
+Pytanie: Jaka przyprawa jest uznawana za najdroższą na świecie?
+Odpowiedź: Szafran.
+
+Pytanie: Z którego kraju pochodzi sushi?
+Odpowiedź: Z Japonii.

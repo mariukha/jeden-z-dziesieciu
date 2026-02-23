@@ -151,10 +151,36 @@ body {
   padding: 12px 20px 24px;
 }
 
+.undo-btn {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border2);
+  background: var(--bg2);
+  color: var(--text3);
+  font-size: 1rem;
+  cursor: pointer;
+  opacity: .5;
+  transition: all .2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.undo-btn:hover {
+  opacity: 1;
+  border-color: var(--text3);
+  color: var(--text);
+}
+
 .screen {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
   animation: fadeIn .3s ease;
 }
 
@@ -481,15 +507,10 @@ body {
 }
 
 .part-badge {
-  font-size: .65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .06em;
-  padding: 3px 10px;
-  border-radius: 20px;
-  background: var(--accent-bg);
-  color: var(--accent2);
-  border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
+  font-size: .85rem;
+  font-weight: 400;
+  color: var(--text2);
+  margin-left: 8px;
 }
 
 .final-meta {
@@ -507,9 +528,10 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 20px 24px;
-  min-height: 200px;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 28px;
+  min-height: 220px;
   background: var(--bg2);
   border-radius: var(--r3);
   border: 1px solid var(--border);
@@ -519,6 +541,10 @@ body {
 .action-panel--done {
   text-align: center;
   justify-content: center;
+}
+
+.screen--final .action-panel {
+  min-height: 280px;
 }
 
 .action-panel--done h3 {
@@ -727,8 +753,8 @@ body {
 .board {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  padding: 10px;
+  gap: 8px;
+  padding: 12px;
   background: var(--bg2);
   border-radius: var(--r3);
   border: 1px solid var(--border);
@@ -832,6 +858,41 @@ body {
   min-width: 28px;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* ════ final board (card-based) ════ */
+.final-board {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  padding: 12px;
+  background: var(--bg2);
+  border-radius: var(--r3);
+  border: 1px solid var(--border);
+}
+
+.final-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  max-width: 200px;
+}
+
+.final-card--first .player-card {
+  border-color: var(--gold);
+}
+
+.final-rank {
+  font-family: var(--font-d);
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--text3);
+}
+
+.final-card--first .final-rank {
+  color: var(--gold);
 }
 
 /* ════ buzzer / directed ════ */
@@ -983,6 +1044,120 @@ body {
 
 .display-link-bar a:hover {
   color: var(--accent2);
+}
+
+/* ═══════════════════════════════════════
+   QUESTION PANEL (HOST ONLY)
+   ═══════════════════════════════════════ */
+.qpanel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 180px;
+  overflow: hidden;
+}
+
+.qp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.qp-cat {
+  font-size: .75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--accent2);
+  background: var(--accent-bg);
+  padding: 4px 12px;
+  border-radius: 999px;
+}
+
+.qp-count {
+  font-size: .78rem;
+  color: var(--text3);
+  font-variant-numeric: tabular-nums;
+}
+
+.qp-question {
+  font-size: 1.15rem;
+  line-height: 1.55;
+  color: var(--text);
+  font-weight: 500;
+  margin: 4px 0;
+}
+
+.qp-answer-box {
+  min-height: 44px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg));
+  border: 1.5px dashed var(--border);
+  border-radius: var(--r2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  transition: all .2s;
+}
+
+.qp-answer-box--visible {
+  border-color: var(--accent);
+  border-style: solid;
+  background: color-mix(in srgb, var(--accent) 14%, var(--bg));
+}
+
+.qp-answer {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
+}
+
+.qp-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.qp-btn {
+  flex: 1;
+  padding: 10px 16px;
+  border-radius: var(--r2);
+  font-weight: 600;
+  font-size: .88rem;
+  cursor: pointer;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  transition: all .15s;
+}
+
+.qp-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.qp-btn:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.qp-btn--reveal {
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+}
+
+.qp-btn--next {
+  background: color-mix(in srgb, var(--accent2) 10%, var(--bg));
+}
+
+.qp-exhausted {
+  text-align: center;
+  color: var(--text3);
+  font-style: italic;
+  padding: 20px;
 }
 
 /* ═══════════════════════════════════════
@@ -1239,6 +1414,83 @@ body {
 }
 
 .ds-heart--on {
+  color: var(--accent2);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+/* ── display final cards ── */
+.display-final-board {
+  width: 100%;
+  max-width: 700px;
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+
+.df-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+  border-radius: var(--r3);
+  background: var(--bg2);
+  border: 2px solid transparent;
+  transition: all .25s;
+}
+
+.df-card--first {
+  background: var(--gold-bg);
+  border-color: color-mix(in srgb, var(--gold) 20%, transparent);
+}
+
+.df-card--active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.df-rank {
+  font-family: var(--font-d);
+  font-weight: 800;
+  font-size: 1.4rem;
+  color: var(--text3);
+}
+
+.df-card--first .df-rank {
+  color: var(--gold);
+}
+
+.df-num {
+  font-size: .8rem;
+  color: var(--text3);
+}
+
+.df-name {
+  font-family: var(--font-d);
+  font-weight: 700;
+  font-size: 1.3rem;
+}
+
+.df-pts {
+  font-weight: 700;
+  color: var(--accent2);
+  font-size: 1.15rem;
+}
+
+.df-lives {
+  display: flex;
+  gap: 4px;
+}
+
+.df-heart {
+  font-size: 1rem;
+  color: rgba(255, 255, 255, .12);
+  transition: color .3s;
+  line-height: 1;
+}
+
+.df-heart--on {
   color: var(--accent2);
   text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 40%, transparent);
 }

@@ -1,9 +1,12 @@
 import { useGame } from '../context/GameContext';
 import PlayerCard from './PlayerCard';
+import QuestionPanel from './QuestionPanel';
+import { useQuestions } from '../hooks/useQuestions';
 
 export default function Stage1Screen() {
     const { state, dispatch } = useGame();
     const { players, currentPlayerIndex, stage1Round, stage1QuestionCount, stage1CorrectCount } = state;
+    const { next: nextQuestion } = useQuestions();
 
     const stageDone = currentPlayerIndex === -1;
     const currentPlayer = !stageDone && currentPlayerIndex >= 0 && currentPlayerIndex < players.length
@@ -13,6 +16,7 @@ export default function Stage1Screen() {
     const answer = (correct) => {
         if (!currentPlayer) return;
         dispatch({ type: 'STAGE1_ANSWER', payload: { playerId: currentPlayer.id, correct } });
+        nextQuestion();
     };
 
     const activePlayers = players.filter((p) => !p.isEliminated);
@@ -53,6 +57,8 @@ export default function Stage1Screen() {
                     </button>
                 </section>
             )}
+
+            {!stageDone && <QuestionPanel />}
 
             <div className="board">
                 {players.map((p) => (

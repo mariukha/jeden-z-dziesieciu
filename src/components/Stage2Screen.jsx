@@ -1,8 +1,11 @@
 import { useGame } from '../context/GameContext';
 import PlayerCard from './PlayerCard';
+import QuestionPanel from './QuestionPanel';
+import { useQuestions } from '../hooks/useQuestions';
 
 export default function Stage2Screen() {
     const { state, dispatch } = useGame();
+    const { next: nextQuestion } = useQuestions();
     const {
         players,
         currentPlayerIndex,
@@ -26,6 +29,7 @@ export default function Stage2Screen() {
     const handleAnswer = (correct) => {
         if (!currentPlayer) return;
         dispatch({ type: 'STAGE2_ANSWER', payload: { playerId: currentPlayer.id, correct } });
+        nextQuestion();
     };
 
     const handleSelect = (id) => {
@@ -88,6 +92,8 @@ export default function Stage2Screen() {
                     </div>
                 </section>
             ) : null}
+
+            {!shouldAdvance && <QuestionPanel hidden={selectingTarget} />}
 
             <div className="board">
                 {players.map((p) => (

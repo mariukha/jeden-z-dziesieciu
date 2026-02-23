@@ -118,24 +118,25 @@ export default function DisplayScreen() {
             {/* Stage 3: Scoreboard */}
             {isStage3 && stage3Sorted && (
                 <>
-                    <div className="display-scoreboard">
+                    <div className="display-final-board">
                         {stage3Sorted.map((p, i) => {
                             const isActive = highlightId && p.id === highlightId;
                             return (
                                 <div
                                     key={p.id}
                                     className={[
-                                        'ds-row',
-                                        i === 0 ? 'ds-row--first' : '',
-                                        isActive ? 'ds-row--active' : '',
+                                        'df-card',
+                                        i === 0 ? 'df-card--first' : '',
+                                        isActive ? 'df-card--active' : '',
                                     ].filter(Boolean).join(' ')}
                                 >
-                                    <span className="ds-rank">{i + 1}.</span>
-                                    <span className="ds-name">#{p.number} {p.name}</span>
-                                    <span className="ds-pts">{p.points} pkt</span>
-                                    <div className="ds-lives">
+                                    <span className="df-rank">{i + 1}.</span>
+                                    <span className="df-num">#{p.number}</span>
+                                    <span className="df-name">{p.name}</span>
+                                    <span className="df-pts">{p.points} pkt</span>
+                                    <div className="df-lives">
                                         {[0, 1, 2].map((j) => (
-                                            <span key={j} className={`ds-heart ${j < p.lives ? 'ds-heart--on' : ''}`}>♥</span>
+                                            <span key={j} className={`df-heart ${j < p.lives ? 'df-heart--on' : ''}`}>♥</span>
                                         ))}
                                     </div>
                                 </div>

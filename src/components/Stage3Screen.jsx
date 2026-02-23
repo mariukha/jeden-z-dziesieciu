@@ -1,8 +1,11 @@
 import { useGame } from '../context/GameContext';
 import PlayerCard from './PlayerCard';
+import QuestionPanel from './QuestionPanel';
+import { useQuestions } from '../hooks/useQuestions';
 
 export default function Stage3Screen() {
     const { state, dispatch } = useGame();
+    const { next: nextQuestion } = useQuestions();
     const {
         players,
         stage3Part,
@@ -32,14 +35,21 @@ export default function Stage3Screen() {
 
     /* ── Part 1 handlers ── */
     const buzzerPress = (id) => dispatch({ type: 'STAGE3_BUZZER_PRESS', payload: { playerId: id } });
-    const nobodyBuzzed = () => dispatch({ type: 'STAGE3_NOBODY_BUZZED' });
-    const buzzerAnswer = (correct) =>
+    const nobodyBuzzed = () => {
+        dispatch({ type: 'STAGE3_NOBODY_BUZZED' });
+        nextQuestion();
+    };
+    const buzzerAnswer = (correct) => {
         dispatch({ type: 'STAGE3_BUZZER_ANSWER', payload: { playerId: currentPlayer.id, correct } });
+        nextQuestion();
+    };
 
     /* ── Part 2 handlers ── */
     const directedSelect = (id) => dispatch({ type: 'STAGE3_DIRECTED_SELECT', payload: { playerId: id } });
-    const directedAnswer = (correct) =>
+    const directedAnswer = (correct) => {
         dispatch({ type: 'STAGE3_DIRECTED_ANSWER', payload: { playerId: currentPlayer.id, correct } });
+        nextQuestion();
+    };
 
     /* ── Rendering logic ── */
     const isBuzzerMode = stage3Part === 1 || stage3FallbackBuzzer;
@@ -85,6 +95,8 @@ export default function Stage3Screen() {
                     </div>
                 ))}
             </div>
+
+            {!gameOver && <QuestionPanel hidden={state.stage3Selecting} />}
 
             {gameOver ? (
                 <section className="action-panel action-panel--done">
@@ -171,6 +183,7 @@ export default function Stage3Screen() {
                     ) : null}
                 </section>
             )}
+
 
             <div className="end-area">
                 <button className="btn btn--ghost btn--sm" onClick={endGame}>
