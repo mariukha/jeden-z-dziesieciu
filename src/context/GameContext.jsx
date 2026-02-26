@@ -1,252 +1,549 @@
-import { createContext, useContext, useReducer, useEffect, useRef } from 'react';
+import { createContext, useContext, useReducer, useEffect, useRef, useCallback } from 'react';
 
 const GameContext = createContext(null);
-const STORAGE_KEY = 'jzd_state';
+const STORAGE_KEY = 'kf_state';
 
-const INITIAL_STATE = {
-  stage: 'setup',
-  players: [],
-  currentPlayerIndex: 0,
-  stage1Round: 1,
-  stage1QuestionCount: {},
-  stage1CorrectCount: {},
-  lastCorrectPlayer: null,
-  selectingTarget: false,
-  awaitingAnswer: false,
-  stage2FirstPickDone: false,
-  stage3Part: 1,
-  stage3BuzzerCorrectCounts: {},
-  stage3QuestionNumber: 0,
-  stage3DirectedBy: null,
-  stage3SelfPick: false,
-  stage3Selecting: false,
-  buzzerActive: false,
-  awaitingBuzzerAnswer: false,
-  stage3FallbackBuzzer: false,
-  awaitingDirectedAnswer: false,
+const POLISH_VOWELS = ['A', 'E', 'I', 'O', 'U', 'Y', 'Ą', 'Ę', 'Ó'];
+const VOWEL_COST = 200;
+
+const TEAM_COLORS = [
+  '#ef4444', // red
+  '#3b82f6', // blue
+  '#22c55e', // green
+  '#f59e0b', // amber
+  '#a855f7', // purple
+];
+
+const WHEEL_VALUES = [100, 200, 400, 800, 1000];
+
+const ROUND_CONFIG = {
+  1: { type: 'auto', label: 'KTO PIERWSZY, TEN LEPSZY', prize: 500 },
+  2: { type: 'standard', label: 'RUNDA STANDARDOWA' },
+  3: { type: 'accelerated', label: 'RUNDA PRZYSPIESZONA' },
+  4: { type: 'standard', label: 'RUNDA STANDARDOWA' },
+  5: { type: 'auto', label: 'KTO PIERWSZY, TEN LEPSZY', prize: 1000 },
+  6: { type: 'standard', label: 'WIELKI FINAŁ' },
 };
 
-let nextId = 1;
+const INITIAL_STATE = {
+  stage: 'setup',            // setup | roundSetup | playing | roundEnd | results
+  teams: [],                 // { id, name, totalPoints, roundPoints }
+  currentTeamIndex: 0,
+  round: 1,
+  roundType: 'standard',     // auto | standard | accelerated
+  roundLabel: '',
 
-function readSavedState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      // Restore nextId based on existing players
-      if (parsed.players && parsed.players.length > 0) {
-        nextId = Math.max(...parsed.players.map((p) => p.id)) + 1;
-      }
-      return parsed;
+  // Phrase
+  phrase: '',
+  category: '',
+  revealedLetters: [],       // which letters are currently shown
+  guessedLetters: [],        // all letters tried
+
+  // Wheel
+  wheelValue: 0,
+  doubleStakes: false,       // for round 6
+
+  // Turn flow for standard rounds
+  // 'spin' → 'consonant' → 'postHit' (can buy vowel or solve) → back to 'spin'
+  turnPhase: 'spin',         // spin | consonant | postHit
+
+  // Round control
+  roundActive: false,
+  autoRevealActive: false,
+  autoRevealIndex: 0,        // tracks which unique letter to reveal next
+
+  // Accelerated round (R3)
+  acceleratedValue: 0,       // single wheel value for round 3
+  freeVowels: false,
+  accTimerActive: false,     // 3-second timer after hit in R3
+  eliminatedTeams: [],       // teams eliminated in R3 (wrong answer)
+
+  // History for undo (multi-step)
+  _history: [],
+
+  // Tracking used phrases
+  usedPhrases: [],
+
+  // Shuffled letter order for auto-reveal
+  autoRevealOrder: [],
+};
+
+const MAX_HISTORY = 20;
+
+function getUniqueLetters(phrase) {
+  const seen = new Set();
+  const result = [];
+  for (const ch of phrase.toUpperCase()) {
+    if (/[A-ZĄĆĘŁŃÓŚŹŻ]/.test(ch) && !seen.has(ch)) {
+      seen.add(ch);
+      result.push(ch);
     }
-  } catch (e) { /* ignore */ }
-  return null;
-}
-
-function writeSavedState(state) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) { /* ignore */ }
-}
-
-function getNextActiveIndex(players, afterIndex) {
-  for (let i = afterIndex + 1; i < players.length; i++) {
-    if (!players[i].isEliminated) return i;
   }
-  return -1;
+  return result;
+}
+
+function countLetterInPhrase(phrase, letter) {
+  let count = 0;
+  for (const ch of phrase.toUpperCase()) {
+    if (ch === letter.toUpperCase()) count++;
+  }
+  return count;
+}
+
+function isPhraseFullyRevealed(phrase, revealedLetters) {
+  const revealed = new Set(revealedLetters.map(l => l.toUpperCase()));
+  for (const ch of phrase.toUpperCase()) {
+    if (/[A-ZĄĆĘŁŃÓŚŹŻ]/.test(ch) && !revealed.has(ch)) return false;
+  }
+  return true;
+}
+
+function isVowel(letter) {
+  return POLISH_VOWELS.includes(letter.toUpperCase());
+}
+
+function nextTeamIndex(current, total, eliminated = []) {
+  let next = (current + 1) % total;
+  let tries = 0;
+  while (eliminated.includes(next) && tries < total) {
+    next = (next + 1) % total;
+    tries++;
+  }
+  return next;
+}
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
 }
 
 function gameReducer(state, action) {
+  const withPrev = (newState) => {
+    const { _history, ...snapshot } = state;
+    const history = [...(_history || []), snapshot].slice(-MAX_HISTORY);
+    return { ...newState, _history: history };
+  };
+
   switch (action.type) {
-    case 'ADD_PLAYER': {
-      const player = {
-        id: nextId++,
-        number: state.players.length + 1,
-        name: action.payload.name,
-        lives: 3,
-        points: 0,
-        isEliminated: false,
+    // ═══ SETUP ═══
+    case 'SETUP_TEAMS': {
+      const teams = action.payload.names.map((name, i) => ({
+        id: i + 1,
+        name,
+        members: action.payload.members ? action.payload.members[i] : '',
+        totalPoints: 0,
+        roundPoints: 0,
+      }));
+      return withPrev({
+        ...INITIAL_STATE,
+        stage: 'roundSetup',
+        teams,
+        round: 1,
+      });
+    }
+
+    // ═══ ROUND START ═══
+    case 'START_ROUND': {
+      const { phrase, category } = action.payload;
+      const cfg = ROUND_CONFIG[state.round] || ROUND_CONFIG[2];
+      const upperPhrase = phrase.toUpperCase();
+      const shuffledLetters = shuffleArray(getUniqueLetters(upperPhrase));
+      return withPrev({
+        ...state,
+        stage: 'playing',
+        phrase: upperPhrase,
+        category,
+        roundType: cfg.type,
+        roundLabel: cfg.label,
+        revealedLetters: [],
+        guessedLetters: [],
+        wheelValue: 0,
+        roundActive: true,
+        autoRevealActive: false,
+        autoRevealIndex: 0,
+        autoRevealOrder: shuffledLetters,
+        freeVowels: cfg.type === 'accelerated',
+        acceleratedValue: 0,
+        turnPhase: cfg.type === 'standard' ? 'spin' : 'consonant',
+        accTimerActive: false,
+        eliminatedTeams: [],
+        teams: state.teams.map(t => ({ ...t, roundPoints: 0 })),
+        usedPhrases: [...(state.usedPhrases || []), upperPhrase],
+      });
+    }
+
+    // ═══ WHEEL ═══
+    case 'SET_WHEEL_VALUE': {
+      const val = action.payload.value * (state.doubleStakes ? 2 : 1);
+      return withPrev({
+        ...state,
+        wheelValue: val,
+        turnPhase: 'consonant',  // wheel spun → now pick a consonant
+      });
+    }
+
+    case 'SET_ACCELERATED_VALUE': {
+      return withPrev({
+        ...state,
+        acceleratedValue: action.payload.value,
+        wheelValue: action.payload.value,
+      });
+    }
+
+    case 'TOGGLE_DOUBLE_STAKES': {
+      return withPrev({ ...state, doubleStakes: !state.doubleStakes });
+    }
+
+    // ═══ GUESS CONSONANT (standard & accelerated) ═══
+    case 'GUESS_LETTER': {
+      const letter = action.payload.letter.toUpperCase();
+      if (state.guessedLetters.includes(letter)) return state;
+      if (isVowel(letter)) return state; // consonants only here
+
+      const newGuessed = [...state.guessedLetters, letter];
+      const count = countLetterInPhrase(state.phrase, letter);
+      const wv = state.roundType === 'accelerated' ? state.acceleratedValue : state.wheelValue;
+
+      if (count > 0) {
+        // HIT — reveal letter, award points
+        const newRevealed = [...state.revealedLetters, letter];
+        const pts = wv * count;
+        const newTeams = state.teams.map((t, i) =>
+          i === state.currentTeamIndex ? { ...t, roundPoints: t.roundPoints + pts } : t
+        );
+        const fullyRevealed = isPhraseFullyRevealed(state.phrase, newRevealed);
+
+        if (state.roundType === 'accelerated') {
+          // R3: after hit, team has 3 seconds to solve (admin controls this)
+          return withPrev({
+            ...state,
+            revealedLetters: newRevealed,
+            guessedLetters: newGuessed,
+            teams: newTeams,
+            roundActive: !fullyRevealed,
+            accTimerActive: !fullyRevealed,  // start 3s countdown
+          });
+        }
+
+        // Standard: go to postHit phase (can buy vowel or solve)
+        return withPrev({
+          ...state,
+          revealedLetters: newRevealed,
+          guessedLetters: newGuessed,
+          teams: newTeams,
+          turnPhase: 'postHit',
+          roundActive: !fullyRevealed,
+        });
+      } else {
+        // MISS — next team
+        return withPrev({
+          ...state,
+          guessedLetters: newGuessed,
+          currentTeamIndex: nextTeamIndex(state.currentTeamIndex, state.teams.length, state.eliminatedTeams),
+          wheelValue: state.roundType === 'accelerated' ? state.wheelValue : 0,
+          turnPhase: state.roundType === 'standard' ? 'spin' : 'consonant',
+          accTimerActive: false,
+        });
+      }
+    }
+
+    // ═══ BUY VOWEL (only after hit in standard, or free in accelerated) ═══
+    case 'BUY_VOWEL': {
+      const letter = action.payload.letter.toUpperCase();
+      if (!isVowel(letter)) return state;
+      if (state.guessedLetters.includes(letter)) return state;
+
+      const team = state.teams[state.currentTeamIndex];
+      const cost = state.freeVowels ? 0 : VOWEL_COST;
+      if (!state.freeVowels && team.roundPoints < VOWEL_COST) return state;
+
+      const newGuessed = [...state.guessedLetters, letter];
+      const count = countLetterInPhrase(state.phrase, letter);
+
+      const newTeams = state.teams.map((t, i) =>
+        i === state.currentTeamIndex ? { ...t, roundPoints: t.roundPoints - cost } : t
+      );
+
+      if (count > 0) {
+        const newRevealed = [...state.revealedLetters, letter];
+        const fullyRevealed = isPhraseFullyRevealed(state.phrase, newRevealed);
+        return withPrev({
+          ...state,
+          revealedLetters: newRevealed,
+          guessedLetters: newGuessed,
+          teams: newTeams,
+          roundActive: !fullyRevealed,
+          accTimerActive: state.roundType === 'accelerated' && !fullyRevealed,
+        });
+      } else {
+        // Vowel miss — lose turn
+        return withPrev({
+          ...state,
+          guessedLetters: newGuessed,
+          teams: newTeams,
+          currentTeamIndex: nextTeamIndex(state.currentTeamIndex, state.teams.length, state.eliminatedTeams),
+          turnPhase: state.roundType === 'standard' ? 'spin' : 'consonant',
+          accTimerActive: false,
+        });
+      }
+    }
+
+    // ═══ CONTINUE TURN (after buying vowels, go back to spinning) ═══
+    case 'CONTINUE_TURN': {
+      return withPrev({
+        ...state,
+        turnPhase: 'spin',
+        wheelValue: 0,
+      });
+    }
+
+    // ═══ SOLVE / WRONG PHRASE ═══
+    case 'SOLVE_PHRASE': {
+      return withPrev({
+        ...state,
+        revealedLetters: getUniqueLetters(state.phrase),
+        roundActive: false,
+        accTimerActive: false,
+      });
+    }
+
+    case 'WRONG_PHRASE': {
+      const isAcc = state.roundType === 'accelerated';
+      const newEliminated = isAcc
+        ? [...state.eliminatedTeams, state.currentTeamIndex]
+        : state.eliminatedTeams;
+      return withPrev({
+        ...state,
+        eliminatedTeams: newEliminated,
+        currentTeamIndex: nextTeamIndex(state.currentTeamIndex, state.teams.length, newEliminated),
+        wheelValue: isAcc ? state.wheelValue : 0,
+        turnPhase: state.roundType === 'standard' ? 'spin' : 'consonant',
+        accTimerActive: false,
+      });
+    }
+
+    // ═══ BANKRUPT ═══
+    case 'BANKRUPT': {
+      return withPrev({
+        ...state,
+        teams: state.teams.map((t, i) =>
+          i === state.currentTeamIndex ? { ...t, roundPoints: 0 } : t
+        ),
+        currentTeamIndex: nextTeamIndex(state.currentTeamIndex, state.teams.length, state.eliminatedTeams),
+        wheelValue: 0,
+        turnPhase: 'spin',
+      });
+    }
+
+    // ═══ BONUS ═══ (reveal letter, no points)
+    case 'BONUS_LETTER': {
+      const letter = action.payload.letter.toUpperCase();
+      if (state.guessedLetters.includes(letter)) return state;
+      const newGuessed = [...state.guessedLetters, letter];
+      const count = countLetterInPhrase(state.phrase, letter);
+      if (count > 0) {
+        const newRevealed = [...state.revealedLetters, letter];
+        const fullyRevealed = isPhraseFullyRevealed(state.phrase, newRevealed);
+        return withPrev({
+          ...state,
+          revealedLetters: newRevealed,
+          guessedLetters: newGuessed,
+          roundActive: !fullyRevealed,
+          turnPhase: 'postHit',
+        });
+      }
+      // miss — next team
+      return withPrev({
+        ...state,
+        guessedLetters: newGuessed,
+        currentTeamIndex: nextTeamIndex(state.currentTeamIndex, state.teams.length, state.eliminatedTeams),
+        wheelValue: 0,
+        turnPhase: 'spin',
+      });
+    }
+
+    // ═══ LOSE TURN / NEXT TEAM ═══
+    case 'LOSE_TURN': {
+      return withPrev({
+        ...state,
+        currentTeamIndex: nextTeamIndex(state.currentTeamIndex, state.teams.length, state.eliminatedTeams),
+        wheelValue: state.roundType === 'accelerated' ? state.wheelValue : 0,
+        turnPhase: state.roundType === 'standard' ? 'spin' : 'consonant',
+        accTimerActive: false,
+      });
+    }
+
+    // R3: Admin confirms team wants to answer — stop timer
+    case 'STOP_ACC_TIMER': {
+      return withPrev({
+        ...state,
+        accTimerActive: false,
+        turnPhase: 'answering',
+      });
+    }
+
+    // R3: 3-second timer expired — keep prompt, admin decides
+    case 'ACC_TIMER_EXPIRED': {
+      return {
+        ...state,
+        accTimerActive: false,
+        turnPhase: 'timerExpired',
       };
-      return { ...state, players: [...state.players, player] };
     }
 
-    case 'REMOVE_PLAYER': {
-      const filtered = state.players.filter((p) => p.id !== action.payload.id);
-      return { ...state, players: filtered.map((p, i) => ({ ...p, number: i + 1 })) };
-    }
-
-    case 'ADJUST_LIFE': {
-      const { playerId, delta } = action.payload;
-      const np = state.players.map((p) => {
-        if (p.id !== playerId) return p;
-        const nl = Math.max(0, Math.min(3, p.lives + delta));
-        return { ...p, lives: nl, isEliminated: nl <= 0 };
+    case 'NEXT_TEAM': {
+      return withPrev({
+        ...state,
+        currentTeamIndex: nextTeamIndex(state.currentTeamIndex, state.teams.length, state.eliminatedTeams),
       });
-      return { ...state, players: np };
     }
 
-    case 'START_GAME': {
-      const qc = {};
-      const cc = {};
-      state.players.forEach((p) => { qc[p.id] = 0; cc[p.id] = 0; });
-      nextId = Math.max(...state.players.map((p) => p.id)) + 1;
-      return { ...state, stage: 'stage1', currentPlayerIndex: 0, stage1Round: 1, stage1QuestionCount: qc, stage1CorrectCount: cc };
-    }
-
-    case 'STAGE1_ANSWER': {
-      const { playerId, correct } = action.payload;
-      const newQC = { ...state.stage1QuestionCount, [playerId]: (state.stage1QuestionCount[playerId] || 0) + 1 };
-      const newCC = { ...state.stage1CorrectCount, [playerId]: (state.stage1CorrectCount[playerId] || 0) + (correct ? 1 : 0) };
-      let newPlayers = state.players.map((p) => {
-        if (p.id === playerId && !correct) return { ...p, lives: p.lives - 1 };
-        return p;
+    case 'SET_TEAM': {
+      return withPrev({
+        ...state,
+        currentTeamIndex: action.payload.index,
       });
-      let newRound = state.stage1Round;
-      let newIndex = state.currentPlayerIndex;
-      const nextActive = getNextActiveIndex(newPlayers, newIndex);
-      if (nextActive >= 0) {
-        newIndex = nextActive;
-      } else if (newRound === 1) {
-        newRound = 2;
-        const first = newPlayers.findIndex((p) => !p.isEliminated);
-        newIndex = first >= 0 ? first : 0;
-      } else {
-        newPlayers = newPlayers.map((p) => {
-          if (!p.isEliminated && newCC[p.id] === 0 && newQC[p.id] >= 2) return { ...p, isEliminated: true };
-          return p;
+    }
+
+    // ═══ AUTO-REVEAL (R1 & R5) ═══
+    case 'START_AUTO_REVEAL': {
+      return withPrev({
+        ...state,
+        autoRevealActive: true,
+        autoRevealIndex: 0,
+      });
+    }
+
+    case 'STOP_AUTO_REVEAL': {
+      return withPrev({ ...state, autoRevealActive: false });
+    }
+
+    case 'AUTO_REVEAL_TICK': {
+      const order = state.autoRevealOrder || getUniqueLetters(state.phrase);
+      const idx = state.autoRevealIndex;
+      if (idx >= order.length) {
+        return { ...state, autoRevealActive: false, roundActive: false };
+      }
+      const letter = order[idx];
+      const newRevealed = [...state.revealedLetters, letter];
+      return {
+        ...state,
+        revealedLetters: newRevealed,
+        autoRevealIndex: idx + 1,
+      };
+    }
+
+    case 'BUZZ': {
+      // Team buzzes — correct answer
+      const teamIndex = action.payload.teamIndex;
+      const cfg = ROUND_CONFIG[state.round];
+      const prize = cfg?.prize || 500;
+      return withPrev({
+        ...state,
+        autoRevealActive: false,
+        roundActive: false,
+        currentTeamIndex: teamIndex,
+        revealedLetters: getUniqueLetters(state.phrase),
+        teams: state.teams.map((t, i) =>
+          i === teamIndex ? { ...t, roundPoints: t.roundPoints + prize } : t
+        ),
+      });
+    }
+
+    case 'WRONG_BUZZ': {
+      // Team buzzed but wrong answer — continue auto-reveal
+      return withPrev({
+        ...state,
+        autoRevealActive: true,
+      });
+    }
+
+    // ═══ END ROUND ═══
+    case 'END_ROUND': {
+      const newTeams = state.teams.map((t, i) => ({
+        ...t,
+        // Only the winning team (currentTeamIndex) keeps their round points
+        totalPoints: i === state.currentTeamIndex
+          ? t.totalPoints + Math.max(0, t.roundPoints)
+          : t.totalPoints,
+        roundPoints: 0,
+      }));
+      const nextRound = state.round + 1;
+      if (nextRound > 6) {
+        return withPrev({
+          ...state,
+          stage: 'results',
+          teams: newTeams,
+          roundActive: false,
         });
-        newIndex = -1;
       }
-      return { ...state, players: newPlayers, currentPlayerIndex: newIndex, stage1Round: newRound, stage1QuestionCount: newQC, stage1CorrectCount: newCC };
-    }
-
-    case 'START_STAGE2': {
-      const first = state.players.findIndex((p) => !p.isEliminated);
-      return { ...state, stage: 'stage2', currentPlayerIndex: first >= 0 ? first : 0, lastCorrectPlayer: null, selectingTarget: false, awaitingAnswer: true, stage2FirstPickDone: false };
-    }
-
-    case 'STAGE2_ANSWER': {
-      const { playerId, correct } = action.payload;
-      let newPlayers = [...state.players];
-      let newLastCorrect = state.lastCorrectPlayer;
-      let newSelecting = false;
-      let newAwaiting = false;
-      let newIdx = state.currentPlayerIndex;
-      if (correct) {
-        newLastCorrect = playerId;
-        newSelecting = true;
-      } else {
-        newPlayers = newPlayers.map((p) => {
-          if (p.id === playerId) { const nl = p.lives - 1; return { ...p, lives: nl, isEliminated: nl <= 0 }; }
-          return p;
-        });
-        if (newLastCorrect) {
-          newSelecting = true;
-        } else {
-          let found = false;
-          for (let i = newIdx + 1; i < newPlayers.length; i++) {
-            if (!newPlayers[i].isEliminated) { newIdx = i; found = true; break; }
-          }
-          if (!found) {
-            for (let i = 0; i <= newIdx; i++) {
-              if (!newPlayers[i].isEliminated) { newIdx = i; break; }
-            }
-          }
-          newAwaiting = true;
-        }
-      }
-      return { ...state, players: newPlayers, lastCorrectPlayer: newLastCorrect, selectingTarget: newSelecting, awaitingAnswer: newAwaiting, currentPlayerIndex: newIdx };
-    }
-
-    case 'STAGE2_SELECT_PLAYER':
-      return { ...state, currentPlayerIndex: state.players.findIndex((p) => p.id === action.payload.playerId), selectingTarget: false, awaitingAnswer: true, stage2FirstPickDone: true };
-
-    case 'START_STAGE3': {
-      const bc = {};
-      const np = state.players.map((p) => {
-        if (!p.isEliminated) { bc[p.id] = 0; return { ...p, points: p.lives, lives: 3 }; }
-        return p;
+      return withPrev({
+        ...state,
+        stage: 'roundSetup',
+        teams: newTeams,
+        round: nextRound,
+        roundActive: false,
+        phrase: '',
+        category: '',
+        revealedLetters: [],
+        guessedLetters: [],
+        wheelValue: 0,
+        doubleStakes: false,
+        turnPhase: 'spin',
+        accTimerActive: false,
       });
-      return { ...state, stage: 'stage3', players: np, stage3Part: 1, stage3BuzzerCorrectCounts: bc, stage3QuestionNumber: 0, stage3DirectedBy: null, stage3SelfPick: false, stage3Selecting: false, buzzerActive: true, awaitingBuzzerAnswer: false, stage3FallbackBuzzer: false };
     }
 
-    case 'STAGE3_BUZZER_PRESS':
-      return { ...state, currentPlayerIndex: state.players.findIndex((p) => p.id === action.payload.playerId), buzzerActive: false, awaitingBuzzerAnswer: true };
-
-    case 'STAGE3_NOBODY_BUZZED':
-      return { ...state, stage3QuestionNumber: state.stage3QuestionNumber + 1, buzzerActive: true };
-
-    case 'STAGE3_BUZZER_ANSWER': {
-      const { playerId, correct } = action.payload;
-      const isFallback = state.stage3FallbackBuzzer;
-      let np = state.players.map((p) => {
-        if (p.id === playerId) {
-          if (correct) return { ...p, points: p.points + 10 };
-          const nl = p.lives - 1; return { ...p, lives: nl, isEliminated: nl <= 0 };
-        }
-        return p;
+    case 'CANCEL_ROUND': {
+      return withPrev({
+        ...state,
+        stage: 'roundSetup',
+        teams: state.teams.map(t => ({ ...t, roundPoints: 0 })),
+        roundActive: false,
+        phrase: '',
+        category: '',
+        revealedLetters: [],
+        guessedLetters: [],
+        accTimerActive: false,
       });
-      let bc = { ...state.stage3BuzzerCorrectCounts };
-      let part = state.stage3Part;
-      let dir = state.stage3DirectedBy;
-      let ba = true;
-      let fb = false;
-      let selecting = false;
-      if (correct) {
-        if (isFallback) { part = 2; dir = playerId; ba = false; selecting = true; }
-        else if (part === 1) { bc[playerId] = (bc[playerId] || 0) + 1; if (bc[playerId] >= 3) { part = 2; dir = playerId; ba = false; selecting = true; } }
-      } else {
-        // Wrong buzzer answer — do NOT reset counter (rules: first to 3 total correct, not consecutive)
-        // Keep fallback flag if we're in fallback mode so next correct answer still assigns director
-        if (isFallback) fb = true;
-      }
-      return { ...state, players: np, stage3QuestionNumber: state.stage3QuestionNumber + 1, stage3BuzzerCorrectCounts: bc, stage3Part: part, stage3DirectedBy: dir, buzzerActive: ba, awaitingBuzzerAnswer: false, stage3FallbackBuzzer: fb, stage3Selecting: selecting, awaitingDirectedAnswer: false };
     }
 
-    case 'STAGE3_DIRECTED_SELECT':
-      return { ...state, currentPlayerIndex: state.players.findIndex((p) => p.id === action.payload.playerId), stage3SelfPick: action.payload.playerId === state.stage3DirectedBy, stage3Selecting: false, buzzerActive: false, awaitingBuzzerAnswer: false, awaitingDirectedAnswer: true };
-
-    case 'STAGE3_DIRECTED_ANSWER': {
-      const { playerId, correct } = action.payload;
-      const isSelf = state.stage3SelfPick;
-      let np = state.players.map((p) => {
-        if (p.id === playerId) {
-          if (correct) return { ...p, points: p.points + (isSelf ? 20 : 10) };
-          const nl = p.lives - 1; return { ...p, lives: nl, isEliminated: nl <= 0 };
-        }
-        return p;
-      });
-      let dir = state.stage3DirectedBy;
-      let ba = false;
-      let fb = false;
-      let selecting = false;
-      if (correct) { dir = playerId; selecting = true; } else if (isSelf) { ba = true; fb = true; }
-      const alive = np.find((p) => p.id === dir && !p.isEliminated);
-      if (!alive) { const f = np.find((p) => !p.isEliminated); dir = f ? f.id : null; }
-      if (!correct && !isSelf) { selecting = true; } // Wrong but not self-pick: director picks again
-      return { ...state, players: np, stage3DirectedBy: dir, stage3QuestionNumber: state.stage3QuestionNumber + 1, stage3SelfPick: false, stage3Selecting: selecting, buzzerActive: ba, stage3FallbackBuzzer: fb, awaitingDirectedAnswer: false };
+    case 'RESET_GAME': {
+      return { ...INITIAL_STATE };
     }
 
-    case 'END_GAME': {
-      const np = state.players.map((p) => {
-        if (!p.isEliminated && state.stage === 'stage3') return { ...p, points: p.points + p.lives * 10 };
-        return p;
-      });
-      return { ...state, stage: 'results', players: np };
+    case 'UNDO': {
+      const history = state._history || [];
+      if (history.length === 0) return state;
+      const prev = history[history.length - 1];
+      return { ...prev, _history: history.slice(0, -1) };
     }
 
-    case '_SYNC':
-      return { ...action.payload };
-
-    case 'RESET': {
-      nextId = 1;
-      localStorage.removeItem(STORAGE_KEY);
-      return { ...INITIAL_STATE, players: [] };
+    case '_SYNC': {
+      return action.payload;
     }
 
     default:
       return state;
   }
+}
+
+// Persistence
+function readSavedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch { /* ignore */ }
+  return null;
+}
+
+function writeSavedState(state) {
+  const { _history, ...rest } = state;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(rest));
 }
 
 export function GameProvider({ children, isDisplay = false }) {
@@ -255,57 +552,57 @@ export function GameProvider({ children, isDisplay = false }) {
     return saved || INITIAL_STATE;
   });
 
-  const prevStateRef = useRef(null);
-  const currentStateRef = useRef(state);
-  currentStateRef.current = state;
-
-  const dispatch = (action) => {
-    if (action.type !== '_SYNC') {
-      prevStateRef.current = currentStateRef.current;
-    }
+  const dispatch = useCallback((action) => {
     rawDispatch(action);
-  };
+  }, []);
 
-  const undo = () => {
-    if (prevStateRef.current) {
-      rawDispatch({ type: '_SYNC', payload: prevStateRef.current });
-      prevStateRef.current = null;
-    }
-  };
+  const undo = useCallback(() => {
+    rawDispatch({ type: 'UNDO' });
+  }, []);
 
-  const canUndo = prevStateRef.current !== null;
-
-  // HOST: persist every state change to localStorage
+  // HOST: persist state
   useEffect(() => {
-    if (!isDisplay) {
-      writeSavedState(state);
-    }
+    if (!isDisplay) writeSavedState(state);
   }, [state, isDisplay]);
 
-  // DISPLAY: poll localStorage for changes every 200ms
+  // DISPLAY: poll localStorage
   useEffect(() => {
     if (!isDisplay) return;
-
     let lastRaw = '';
-
     const tick = () => {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw && raw !== lastRaw) {
         lastRaw = raw;
-        try {
-          rawDispatch({ type: '_SYNC', payload: JSON.parse(raw) });
-        } catch (e) { /* ignore */ }
+        try { rawDispatch({ type: '_SYNC', payload: JSON.parse(raw) }); } catch { /* */ }
       }
     };
-
     tick();
-
     const id = setInterval(tick, 200);
     return () => clearInterval(id);
   }, [isDisplay]);
 
+  // Auto-reveal timer for rounds 1 & 5
+  useEffect(() => {
+    if (isDisplay || !state.autoRevealActive) return;
+    // First tick immediately
+    dispatch({ type: 'AUTO_REVEAL_TICK' });
+    const id = setInterval(() => {
+      dispatch({ type: 'AUTO_REVEAL_TICK' });
+    }, 2000);
+    return () => clearInterval(id);
+  }, [state.autoRevealActive, isDisplay, dispatch]);
+
+  // R3: 3-second timer after hit
+  useEffect(() => {
+    if (isDisplay || !state.accTimerActive) return;
+    const id = setTimeout(() => {
+      dispatch({ type: 'ACC_TIMER_EXPIRED' });
+    }, 3000);
+    return () => clearTimeout(id);
+  }, [state.accTimerActive, isDisplay, dispatch]);
+
   return (
-    <GameContext.Provider value={{ state, dispatch, undo, canUndo, isDisplay }}>
+    <GameContext.Provider value={{ state, dispatch, undo, isDisplay }}>
       {children}
     </GameContext.Provider>
   );
@@ -316,3 +613,5 @@ export function useGame() {
   if (!ctx) throw new Error('useGame must be used within GameProvider');
   return ctx;
 }
+
+export { POLISH_VOWELS, ROUND_CONFIG, TEAM_COLORS, WHEEL_VALUES, VOWEL_COST };

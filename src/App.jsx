@@ -1,114 +1,116 @@
-import { GameProvider } from './context/GameContext';
+import { useState } from 'react';
+import { GameProvider, useGame } from './context/GameContext';
 import SetupScreen from './components/SetupScreen';
-import Stage1Screen from './components/Stage1Screen';
-import Stage2Screen from './components/Stage2Screen';
-import Stage3Screen from './components/Stage3Screen';
-import ResultsScreen from './components/ResultsScreen';
-import DisplayScreen from './components/DisplayScreen';
-import { useGame } from './context/GameContext';
-import { useQuestions } from './hooks/useQuestions';
-import { useEffect } from 'react';
+import RoundSetup from './components/RoundSetup';
+import AdminPanel from './components/AdminPanel';
+import PuzzleDisplay from './components/PuzzleDisplay';
+import ScoreDisplay from './components/ScoreDisplay';
+import BuzzerPage from './components/BuzzerPage';
 
-const IS_DISPLAY = window.location.hash === '#display';
-
-const THEMES = [
-  { id: 'midnight', label: 'Midnight', color: '#3b82f6' },
-  { id: 'emerald', label: 'Emerald', color: '#10b981' },
-  { id: 'royal', label: 'Royal', color: '#8b5cf6' },
-  { id: 'sunset', label: 'Sunset', color: '#f97316' },
-  { id: 'spring', label: 'Spring', color: '#4ade80' },
-  { id: 'arctic', label: 'Arctic', color: '#38bdf8' },
-];
-
-function applyTheme(id) {
-  document.documentElement.setAttribute('data-theme', id);
-  localStorage.setItem('jzd_theme', id);
-}
-
-function getInitialTheme() {
-  return localStorage.getItem('jzd_theme') || 'midnight';
-}
-
-// Apply theme immediately (before React renders)
-applyTheme(getInitialTheme());
+const hash = window.location.hash.split('?')[0];
+const IS_PUZZLE = hash === '#puzzle';
+const IS_SCORE = hash === '#score';
+const IS_BUZZER = hash === '#buzzer';
+const IS_DISPLAY = IS_PUZZLE || IS_SCORE;
 
 function GameApp() {
-  const { state, undo, canUndo } = useGame();
-  const { prev: prevQuestion } = useQuestions();
+  const { state } = useGame();
 
-  const handleUndo = () => {
-    undo();
-    prevQuestion();
-  };
-
-  const showUndo = state.stage !== 'setup' && state.stage !== 'results';
-
-  const stageContent = (() => {
-    switch (state.stage) {
-      case 'setup': return <SetupScreen themes={THEMES} onTheme={applyTheme} currentTheme={getInitialTheme()} />;
-      case 'stage1': return <Stage1Screen />;
-      case 'stage2': return <Stage2Screen />;
-      case 'stage3': return <Stage3Screen />;
-      case 'results': return <ResultsScreen />;
-      default: return <SetupScreen themes={THEMES} onTheme={applyTheme} currentTheme={getInitialTheme()} />;
-    }
-  })();
-
-  return (
-    <>
-      {stageContent}
-      {showUndo && (
-        <button
-          className="undo-btn"
-          onClick={handleUndo}
-          title="Cofnij ostatnią akcję"
-        >
-          ↩
-        </button>
-      )}
-    </>
-  );
+  if (state.stage === 'setup') return <SetupScreen />;
+  if (state.stage === 'roundSetup') return <RoundSetup />;
+  return <AdminPanel />;
 }
 
 export default function App() {
-  // Keep theme in sync for display tab — instant via storage event + polling fallback
-  useEffect(() => {
-    if (!IS_DISPLAY) return;
+  if (IS_BUZZER) {
+    return <BuzzerPage />;
+  }
 
-    const syncTheme = () => {
-      const theme = localStorage.getItem('jzd_theme') || 'midnight';
-      if (document.documentElement.getAttribute('data-theme') !== theme) {
-        document.documentElement.setAttribute('data-theme', theme);
-      }
-    };
+  if (IS_PUZZLE) {
+    return (
+      <GameProvider isDisplay>
+        <PuzzleDisplay />
+      </GameProvider>
+    );
+  }
 
-    // Instant sync when host changes theme
-    const onStorage = (e) => { if (e.key === 'jzd_theme') syncTheme(); };
-    window.addEventListener('storage', onStorage);
+  if (IS_SCORE) {
+    return (
+      <GameProvider isDisplay>
+        <ScoreDisplay />
+      </GameProvider>
+    );
+  }
 
-    // Polling fallback (same-tab edge cases)
-    const interval = setInterval(syncTheme, 300);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(() => {
+    const expiredStr = localStorage.getItem('admin_auth_expires');
+    if (!expiredStr) return false;
+    return parseInt(expiredStr, 10) > Date.now();
+  });
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState(false);
 
-    return () => {
-      window.removeEventListener('storage', onStorage);
-      clearInterval(interval);
-    };
-  }, []);
+  const checkPin = (e) => {
+    e.preventDefault();
+    if (pinInput.toUpperCase().trim() === 'START') {
+      const expires = Date.now() + 30 * 24 * 60 * 60 * 1000;
+      localStorage.setItem('admin_auth_expires', expires.toString());
+      setIsAdminAuthenticated(true);
+      setPinError(false);
+    } else {
+      setPinError(true);
+      setPinInput('');
+    }
+  };
+
+  if (!isAdminAuthenticated) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', background: '#0a0a1a', color: 'white', fontFamily: 'var(--font-s)' }}>
+        <div style={{ textAlign: 'center', maxWidth: '320px', width: '100%' }}>
+          <form onSubmit={checkPin} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <input
+              type="password"
+              value={pinInput}
+              onChange={(e) => { setPinInput(e.target.value); setPinError(false); }}
+              placeholder="Hasło"
+              autoComplete="off"
+              style={{
+                padding: '16px', fontSize: '1.5rem', textAlign: 'center', borderRadius: '12px',
+                border: `2px solid ${pinError ? '#ef4444' : 'rgba(255,255,255,0.2)'}`,
+                background: 'rgba(255,255,255,0.05)', color: 'white', outline: 'none',
+                letterSpacing: '0.2em'
+              }}
+            />
+            {pinError && <div style={{ color: '#ef4444', fontSize: '0.9rem', marginTop: '-8px' }}>Nieprawidłowe hasło</div>}
+            <button type="submit" style={{ padding: '16px', borderRadius: '12px', background: '#1e3a8a', color: '#fff', fontSize: '1.2rem', fontWeight: '800', border: 'none', cursor: 'pointer', textTransform: 'uppercase', letterSpacing: '1px' }}>
+              Zaloguj
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <GameProvider isDisplay={IS_DISPLAY}>
-      {IS_DISPLAY ? (
-        <DisplayScreen />
-      ) : (
-        <div className="game-container">
-          <GameApp />
-          <div className="display-link-bar">
-            <a href="/#display" target="_blank" rel="noopener noreferrer">
-              Otwórz widok dla graczy
-            </a>
+    <GameProvider>
+      <div className="game-container">
+        <GameApp />
+        <footer className="app-footer" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', padding: '16px', flexWrap: 'wrap' }}>
+          <a href="/#puzzle" target="_blank" rel="noopener">Tablica</a>
+          <span style={{ opacity: 0.3 }}>•</span>
+          <a href="/#score" target="_blank" rel="noopener">Wyniki</a>
+          <span style={{ opacity: 0.3 }}>•</span>
+          <span style={{ opacity: 0.5, fontSize: '.75rem' }}>Buzzery: </span>
+          <div style={{ display: 'flex', gap: '4px' }}>
+            {[0, 1, 2, 3, 4].map(i => (
+              <a key={i} href={`/#buzzer?team=${i}`} target="_blank" rel="noopener"
+                style={{ fontSize: '.75rem' }}>
+                D{i + 1}
+              </a>
+            ))}
           </div>
-        </div>
-      )}
+        </footer>
+      </div>
     </GameProvider>
   );
 }
