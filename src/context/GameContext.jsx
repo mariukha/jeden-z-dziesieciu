@@ -23,10 +23,13 @@ const ROUND_CONFIG = {
   4: { type: 'standard', label: 'RUNDA STANDARDOWA' },
   5: { type: 'auto', label: 'KTO PIERWSZY, TEN LEPSZY', prize: 1000 },
   6: { type: 'standard', label: 'WIELKI FINAŁ' },
+  7: { type: 'standard', label: 'SUPERFINAŁ' },
 };
 
+const TOTAL_TEAM_ROUNDS = 6;
+
 const INITIAL_STATE = {
-  stage: 'setup',            // setup | roundSetup | playing | roundEnd | results
+  stage: 'setup',            // setup | roundSetup | playing | roundEnd | results | superfinaleSetup
   teams: [],                 // { id, name, totalPoints, roundPoints }
   currentTeamIndex: 0,
   round: 1,
@@ -66,6 +69,12 @@ const INITIAL_STATE = {
 
   // Shuffled letter order for auto-reveal
   autoRevealOrder: [],
+
+  // Superfinał
+  superfinale: false,
+  superfinaleWinnerTeam: null,  // original winning team data { name, members, totalPoints }
+  originalTeams: null,          // saved teams from R1-R6 for reference
+  superfinaleSolverId: null,    // index of the player who solved in R7
 };
 
 const MAX_HISTORY = 20;
@@ -251,19 +260,32 @@ function gameReducer(state, action) {
       }
     }
 
-    // ═══ BUY VOWEL (only after hit in standard, or free in accelerated) ═══
+    // ═══ BUY VOWEL ═══
+    // Two modes:
+    //   1) fromWheel: player spun wheel ≥ VOWEL_COST, uses spin to buy vowel (no points earned/lost)
+    //   2) normal: after hit (postHit), costs VOWEL_COST from roundPoints
     case 'BUY_VOWEL': {
       const letter = action.payload.letter.toUpperCase();
+      const fromWheel = action.payload.fromWheel || false;
       if (!isVowel(letter)) return state;
       if (state.guessedLetters.includes(letter)) return state;
 
       const team = state.teams[state.currentTeamIndex];
-      const cost = state.freeVowels ? 0 : VOWEL_COST;
-      if (!state.freeVowels && team.roundPoints < VOWEL_COST) return state;
+
+      if (fromWheel) {
+        // Buying with wheel spin — no points change
+        if (state.wheelValue < VOWEL_COST) return state;
+      } else {
+        // Buying from accumulated points
+        const cost = state.freeVowels ? 0 : VOWEL_COST;
+        if (!state.freeVowels && team.roundPoints < VOWEL_COST) return state;
+      }
 
       const newGuessed = [...state.guessedLetters, letter];
       const count = countLetterInPhrase(state.phrase, letter);
 
+      // Only deduct from roundPoints if NOT from wheel and NOT free
+      const cost = (fromWheel || state.freeVowels) ? 0 : VOWEL_COST;
       const newTeams = state.teams.map((t, i) =>
         i === state.currentTeamIndex ? { ...t, roundPoints: t.roundPoints - cost } : t
       );
@@ -277,6 +299,9 @@ function gameReducer(state, action) {
           guessedLetters: newGuessed,
           teams: newTeams,
           roundActive: !fullyRevealed,
+          // After wheel vowel buy: go to postHit (can continue spinning)
+          turnPhase: fromWheel ? 'postHit' : state.turnPhase,
+          wheelValue: fromWheel ? 0 : state.wheelValue,
           accTimerActive: state.roundType === 'accelerated' && !fullyRevealed,
         });
       } else {
@@ -287,6 +312,7 @@ function gameReducer(state, action) {
           teams: newTeams,
           currentTeamIndex: nextTeamIndex(state.currentTeamIndex, state.teams.length, state.eliminatedTeams),
           turnPhase: state.roundType === 'standard' ? 'spin' : 'consonant',
+          wheelValue: fromWheel ? 0 : state.wheelValue,
           accTimerActive: false,
         });
       }
@@ -308,6 +334,7 @@ function gameReducer(state, action) {
         revealedLetters: getUniqueLetters(state.phrase),
         roundActive: false,
         accTimerActive: false,
+        superfinaleSolverId: state.superfinale ? state.currentTeamIndex : state.superfinaleSolverId,
       });
     }
 
@@ -464,16 +491,25 @@ function gameReducer(state, action) {
 
     // ═══ END ROUND ═══
     case 'END_ROUND': {
-      const newTeams = state.teams.map((t, i) => ({
-        ...t,
-        // Only the winning team (currentTeamIndex) keeps their round points
-        totalPoints: i === state.currentTeamIndex
-          ? t.totalPoints + Math.max(0, t.roundPoints)
-          : t.totalPoints,
-        roundPoints: 0,
-      }));
+      // In Superfinał: ALL participants keep their round points (individual scoring)
+      // In normal rounds: only the winning team (currentTeamIndex) keeps round points
+      const newTeams = state.superfinale
+        ? state.teams.map(t => ({
+          ...t,
+          totalPoints: t.totalPoints + Math.max(0, t.roundPoints),
+          roundPoints: 0,
+        }))
+        : state.teams.map((t, i) => ({
+          ...t,
+          totalPoints: i === state.currentTeamIndex
+            ? t.totalPoints + Math.max(0, t.roundPoints)
+            : t.totalPoints,
+          roundPoints: 0,
+        }));
       const nextRound = state.round + 1;
-      if (nextRound > 6) {
+
+      // After Round 7 (Superfinał) → final results
+      if (state.superfinale) {
         return withPrev({
           ...state,
           stage: 'results',
@@ -481,6 +517,27 @@ function gameReducer(state, action) {
           roundActive: false,
         });
       }
+
+      // After Round 6 → Superfinale setup
+      if (nextRound > TOTAL_TEAM_ROUNDS) {
+        // Find which team won (highest totalPoints)
+        let winnerIdx = 0;
+        let maxPts = newTeams[0].totalPoints;
+        for (let i = 1; i < newTeams.length; i++) {
+          if (newTeams[i].totalPoints > maxPts) {
+            maxPts = newTeams[i].totalPoints;
+            winnerIdx = i;
+          }
+        }
+        return withPrev({
+          ...state,
+          stage: 'superfinaleSetup',
+          teams: newTeams,
+          roundActive: false,
+          superfinaleWinnerTeam: { ...newTeams[winnerIdx], originalIndex: winnerIdx },
+        });
+      }
+
       return withPrev({
         ...state,
         stage: 'roundSetup',
@@ -495,6 +552,37 @@ function gameReducer(state, action) {
         doubleStakes: false,
         turnPhase: 'spin',
         accTimerActive: false,
+      });
+    }
+
+    // ═══ START SUPERFINALE ═══
+    case 'START_SUPERFINALE': {
+      const memberNames = action.payload.members; // array of strings
+      const superfinaleTeams = memberNames.map((name, i) => ({
+        id: i + 1,
+        name,
+        members: '',
+        totalPoints: 0,
+        roundPoints: 0,
+      }));
+      return withPrev({
+        ...state,
+        stage: 'roundSetup',
+        teams: superfinaleTeams,
+        originalTeams: state.teams,
+        round: 7,
+        currentTeamIndex: 0,
+        superfinale: true,
+        superfinaleSolverId: null,
+        phrase: '',
+        category: '',
+        revealedLetters: [],
+        guessedLetters: [],
+        wheelValue: 0,
+        doubleStakes: false,
+        turnPhase: 'spin',
+        accTimerActive: false,
+        eliminatedTeams: [],
       });
     }
 
@@ -614,4 +702,4 @@ export function useGame() {
   return ctx;
 }
 
-export { POLISH_VOWELS, ROUND_CONFIG, TEAM_COLORS, WHEEL_VALUES, VOWEL_COST };
+export { POLISH_VOWELS, ROUND_CONFIG, TEAM_COLORS, WHEEL_VALUES, VOWEL_COST, TOTAL_TEAM_ROUNDS };

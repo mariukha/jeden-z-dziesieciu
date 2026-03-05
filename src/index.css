@@ -663,6 +663,16 @@ html {
   background: rgba(147, 51, 234, .2);
 }
 
+.adm-wv--stop {
+  background: rgba(245, 158, 11, .1);
+  border-color: rgba(245, 158, 11, .3);
+  color: #f59e0b;
+}
+
+.adm-wv--stop:hover:not(:disabled) {
+  background: rgba(245, 158, 11, .2);
+}
+
 .adm-wv:disabled {
   opacity: .3;
   cursor: default;

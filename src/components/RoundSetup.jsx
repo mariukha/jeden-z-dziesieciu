@@ -41,12 +41,13 @@ export default function RoundSetup() {
     return (
         <div className="screen screen--round-setup">
             <header className="stage-hdr">
-                <h2 className="stage-label">Runda {state.round} / 6</h2>
+                <h2 className="stage-label">{state.superfinale ? 'Superfinał' : `Runda ${state.round} / 6`}</h2>
                 <p className="round-type-label">{cfg.label}</p>
                 <p className="round-type-desc">
-                    {cfg.type === 'auto' && `Litery odsłaniają się automatycznie. Nagroda: ${cfg.prize} pkt`}
-                    {cfg.type === 'standard' && 'Drużyny kręcą kołem i zgadują litery'}
-                    {cfg.type === 'accelerated' && 'Prowadzący kręci raz. 3 sekundy na odgadnięcie po trafieniu'}
+                    {state.superfinale && 'Uczestnicy grają indywidualnie. Kto odgadnie hasło — wygrywa!'}
+                    {!state.superfinale && cfg.type === 'auto' && `Litery odsłaniają się automatycznie. Nagroda: ${cfg.prize} pkt`}
+                    {!state.superfinale && cfg.type === 'standard' && 'Drużyny kręcą kołem i zgadują litery'}
+                    {!state.superfinale && cfg.type === 'accelerated' && 'Prowadzący kręci raz. 3 sekundy na odgadnięcie po trafieniu'}
                 </p>
             </header>
 

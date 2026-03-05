@@ -10,7 +10,19 @@ const ROWS = 6;
  *   { type: 'letter', char, revealed } | { type: 'empty' } | { type: 'gap' }
  */
 function buildGrid(phrase, revealedSet) {
-    const words = phrase.split(' ');
+    const rawWords = phrase.split(' ');
+
+    // Group short words (≤3 chars) with the following word so prefixes like
+    // "dr", "mgr", "prof" stay on the same line as the next word
+    const words = [];
+    for (let i = 0; i < rawWords.length; i++) {
+        if (rawWords[i].length <= 3 && i + 1 < rawWords.length) {
+            words.push(rawWords[i] + ' ' + rawWords[i + 1]);
+            i++; // skip next word since we merged it
+        } else {
+            words.push(rawWords[i]);
+        }
+    }
 
     // Split words into row groups that fit within COLS
     const rowGroups = [];
@@ -209,7 +221,7 @@ export default function PuzzleDisplay() {
                 <div className="pz-category-island">{category}</div>
             </div>
 
-            <div className="pz-round-tag">Runda {round}/6</div>
+            <div className="pz-round-tag">{state.superfinale ? 'Superfinał' : `Runda ${round}/6`}</div>
         </div>
     );
 }

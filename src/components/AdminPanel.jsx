@@ -7,7 +7,17 @@ const COLS = 14;
 const ROWS = 4;
 
 function buildGrid(phrase, revealedSet) {
-    const words = phrase.split(' ');
+    const rawWords = phrase.split(' ');
+    // Group short words (≤3 chars) with the next word (prefixes like "dr", "mgr")
+    const words = [];
+    for (let i = 0; i < rawWords.length; i++) {
+        if (rawWords[i].length <= 3 && i + 1 < rawWords.length) {
+            words.push(rawWords[i] + ' ' + rawWords[i + 1]);
+            i++;
+        } else {
+            words.push(rawWords[i]);
+        }
+    }
     const rg = []; let cr = []; let cl = 0;
     for (const w of words) {
         const n = cl === 0 ? w.length : w.length + 1;
@@ -58,9 +68,12 @@ export default function AdminPanel() {
     const revealedSet = useMemo(() => new Set(revealedLetters), [revealedLetters]);
     const grid = useMemo(() => phrase ? buildGrid(phrase, revealedSet) : [], [phrase, revealedSet]);
 
-    const canBuyVowel = roundType === 'standard'
+    const canBuyVowelFromPoints = roundType === 'standard'
         ? turnPhase === 'postHit' && (currentTeam?.roundPoints || 0) >= VOWEL_COST
         : freeVowels;
+    const canBuyVowelFromWheel = roundType === 'standard'
+        && turnPhase === 'consonant' && wheelValue >= VOWEL_COST;
+    const canBuyVowel = canBuyVowelFromPoints || canBuyVowelFromWheel;
 
     useEffect(() => {
         if (!accTimerActive) { setAccTimer(3); return; }
@@ -157,7 +170,7 @@ export default function AdminPanel() {
     };
     const handleVowel = (letter) => {
         if (!roundActive || guessedLetters.includes(letter)) return;
-        dispatch({ type: 'BUY_VOWEL', payload: { letter } });
+        dispatch({ type: 'BUY_VOWEL', payload: { letter, fromWheel: canBuyVowelFromWheel && turnPhase === 'consonant' } });
     };
     const setWheel = (val) => {
         if (roundType === 'accelerated' && acceleratedValue === 0) {
@@ -176,12 +189,9 @@ export default function AdminPanel() {
         <div className="adm">
             {/* ═══ TOP ═══ */}
             <div className="adm-top">
-                <span className="adm-round">R{round}/6</span>
+                <span className="adm-round">{state.superfinale ? 'SUPERFINAŁ' : `R${round}/6`}</span>
                 <span className="adm-round-name">{roundLabel}</span>
                 <span className="adm-cat">{category}</span>
-                {roundType === 'standard' && roundActive && (
-                    <button className="adm-strata" onClick={() => dispatch({ type: 'LOSE_TURN' })}>Strata</button>
-                )}
             </div>
 
             {/* ═══ TEAMS ═══ */}
@@ -299,6 +309,12 @@ export default function AdminPanel() {
                                         disabled={!roundActive || (roundType === 'standard' && turnPhase !== 'spin')}>
                                         Bankrut
                                     </button>
+                                    <button className="adm-wv adm-wv--stop"
+                                        style={{ flex: 1 }}
+                                        onClick={() => dispatch({ type: 'LOSE_TURN' })}
+                                        disabled={!roundActive || (roundType === 'standard' && turnPhase !== 'spin')}>
+                                        Stop
+                                    </button>
                                     <button className={`adm-wv adm-wv--bonus ${bonusMode ? 'adm-wv--active' : ''}`}
                                         style={{ flex: 1 }}
                                         onClick={() => { setBonusMode(!bonusMode); if (!bonusMode) setWheel(0); }}
@@ -339,7 +355,7 @@ export default function AdminPanel() {
                     <div className="adm-letters-header">
                         <span className="adm-letters-title">Samogłoski</span>
                         <span className="adm-letters-hint">
-                            {freeVowels ? '(darmowe)' : `(${VOWEL_COST} pkt)`}
+                            {canBuyVowelFromWheel ? '(z koła — za darmo!)' : freeVowels ? '(darmowe)' : `(${VOWEL_COST} pkt)`}
                         </span>
                     </div>
                     <div className="adm-letter-grid">
@@ -470,7 +486,7 @@ export default function AdminPanel() {
                 )}
                 {state.stage !== 'results' && !roundActive && (
                     <button className="btn btn--accent" onClick={() => dispatch({ type: 'END_ROUND' })}>
-                        {round >= 6 ? 'Zakończ grę' : 'Następna runda →'}
+                        {(state.superfinale || round >= 6) ? 'Zakończ grę' : 'Następna runda →'}
                     </button>
                 )}
                 {state.stage !== 'results' && (

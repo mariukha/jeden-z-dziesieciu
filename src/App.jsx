@@ -6,6 +6,7 @@ import AdminPanel from './components/AdminPanel';
 import PuzzleDisplay from './components/PuzzleDisplay';
 import ScoreDisplay from './components/ScoreDisplay';
 import BuzzerPage from './components/BuzzerPage';
+import SuperfinaleSetup from './components/SuperfinaleSetup';
 
 const hash = window.location.hash.split('?')[0];
 const IS_PUZZLE = hash === '#puzzle';
@@ -17,6 +18,7 @@ function GameApp() {
   const { state } = useGame();
 
   if (state.stage === 'setup') return <SetupScreen />;
+  if (state.stage === 'superfinaleSetup') return <SuperfinaleSetup />;
   if (state.stage === 'roundSetup') return <RoundSetup />;
   return <AdminPanel />;
 }
