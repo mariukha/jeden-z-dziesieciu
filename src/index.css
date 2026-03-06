@@ -1054,12 +1054,13 @@ html {
 /* ── The Board Frame ── */
 .pz-frame {
   background: transparent;
-  border: 6px solid rgba(255, 255, 255, .08);
-  border-radius: 20px;
-  padding: 16px 20px;
+  border: 10px solid rgba(255, 255, 255, .10);
+  border-radius: 24px;
+  padding: 24px 28px;
   box-shadow:
-    0 0 40px rgba(88, 28, 135, .15),
-    inset 0 1px 0 rgba(255, 255, 255, .06);
+    0 0 60px rgba(88, 28, 135, .20),
+    0 0 120px rgba(88, 28, 135, .08),
+    inset 0 1px 0 rgba(255, 255, 255, .08);
   position: relative;
   width: 100vw;
   height: 100vh;
@@ -1073,11 +1074,11 @@ html {
 .pz-frame::before {
   content: '';
   position: absolute;
-  inset: -2px;
-  border-radius: 22px;
-  background: linear-gradient(135deg, rgba(147, 51, 234, .4), transparent 30%, transparent 70%, rgba(59, 130, 246, .3));
+  inset: -4px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, rgba(147, 51, 234, .5), transparent 30%, transparent 70%, rgba(59, 130, 246, .4));
   z-index: -1;
-  filter: blur(1px);
+  filter: blur(2px);
 }
 
 .pz-grid {
@@ -1763,4 +1764,188 @@ html {
   .sc-card-round-pts {
     font-size: 2rem;
   }
+}
+
+/* ══════════════════════════════════════
+   AUDIENCE / SPECTATOR PAGE
+   ══════════════════════════════════════ */
+
+.aud-root {
+  min-height: 100vh;
+  max-height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(88, 28, 135, .12) 0%, transparent 60%),
+    linear-gradient(170deg, #05050f 0%, #080c18 30%, #060612 100%);
+  color: #fff;
+  font-family: var(--font-s);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.aud-header {
+  text-align: center;
+  padding: 20px 0 8px;
+}
+
+.aud-title {
+  font-family: var(--font-d);
+  font-size: 1.8rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b, #fbbf24);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 2px 10px rgba(251, 191, 36, .3));
+  margin: 0;
+}
+
+.aud-round-info {
+  margin-top: 8px;
+  font-family: var(--font-d);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text2, #ccc);
+}
+
+.aud-round-type {
+  display: block;
+  font-size: .8rem;
+  color: var(--accent2, #fbbf24);
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+/* Waiting state */
+.aud-waiting {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  opacity: 0.4;
+  font-size: .95rem;
+}
+
+/* Winner banner */
+.aud-winner-banner {
+  position: relative;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, rgba(251, 191, 36, .06), rgba(245, 158, 11, .02));
+  border: 1px solid rgba(251, 191, 36, .2);
+  border-left: 3px solid #fbbf24;
+  border-radius: 12px;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.aud-winner-label {
+  font-size: .7rem;
+  color: rgba(251, 191, 36, .6);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  margin-bottom: 4px;
+}
+
+.aud-winner-name {
+  font-family: var(--font-d);
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #fbbf24;
+  letter-spacing: .02em;
+}
+
+/* Team cards */
+.aud-teams {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.aud-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--bg2, rgba(255, 255, 255, .04));
+  border: 1px solid var(--border, rgba(255, 255, 255, .08));
+  border-radius: 14px;
+  transition: all .3s ease;
+}
+
+.aud-card--active {
+  background: color-mix(in srgb, var(--tc, #888) 10%, transparent);
+  border-color: color-mix(in srgb, var(--tc, #888) 40%, transparent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--tc, #888) 15%, transparent);
+}
+
+.aud-card-rank {
+  font-family: var(--font-d);
+  font-weight: 800;
+  font-size: 1.1rem;
+  color: var(--text3, #666);
+  min-width: 24px;
+  text-align: center;
+}
+
+.aud-card--active .aud-card-rank {
+  color: var(--tc, #888);
+}
+
+.aud-card-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.aud-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.aud-card-name {
+  font-weight: 700;
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aud-card-members {
+  font-size: .75rem;
+  color: rgba(255, 255, 255, .35);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aud-card-points {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.aud-card-total {
+  font-family: var(--font-d);
+  font-weight: 800;
+  font-size: 1.3rem;
+  color: var(--accent2, #fbbf24);
+}
+
+.aud-card-round {
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--green, #22c55e);
+}
+
+.aud-card-round--neg {
+  color: var(--red, #ef4444);
 }

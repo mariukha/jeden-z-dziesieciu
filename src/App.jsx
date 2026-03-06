@@ -7,12 +7,14 @@ import PuzzleDisplay from './components/PuzzleDisplay';
 import ScoreDisplay from './components/ScoreDisplay';
 import BuzzerPage from './components/BuzzerPage';
 import SuperfinaleSetup from './components/SuperfinaleSetup';
+import AudiencePage from './components/AudiencePage';
 
 const hash = window.location.hash.split('?')[0];
 const IS_PUZZLE = hash === '#puzzle';
 const IS_SCORE = hash === '#score';
 const IS_BUZZER = hash === '#buzzer';
-const IS_DISPLAY = IS_PUZZLE || IS_SCORE;
+const IS_AUDIENCE = hash === '#audience';
+const IS_DISPLAY = IS_PUZZLE || IS_SCORE || IS_AUDIENCE;
 
 function GameApp() {
   const { state } = useGame();
@@ -32,6 +34,14 @@ export default function App() {
     return (
       <GameProvider isDisplay>
         <PuzzleDisplay />
+      </GameProvider>
+    );
+  }
+
+  if (IS_AUDIENCE) {
+    return (
+      <GameProvider isDisplay>
+        <AudiencePage />
       </GameProvider>
     );
   }
@@ -101,6 +111,8 @@ export default function App() {
           <a href="/#puzzle" target="_blank" rel="noopener">Tablica</a>
           <span style={{ opacity: 0.3 }}>•</span>
           <a href="/#score" target="_blank" rel="noopener">Wyniki</a>
+          <span style={{ opacity: 0.3 }}>•</span>
+          <a href="/#audience" target="_blank" rel="noopener">Widownia</a>
           <span style={{ opacity: 0.3 }}>•</span>
           <span style={{ opacity: 0.5, fontSize: '.75rem' }}>Buzzery: </span>
           <div style={{ display: 'flex', gap: '4px' }}>

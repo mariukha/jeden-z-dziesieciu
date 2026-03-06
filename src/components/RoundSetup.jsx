@@ -1,28 +1,31 @@
 import { useState, useEffect } from 'react';
 import { useGame, ROUND_CONFIG } from '../context/GameContext';
-import phrases from '../data/phrases';
 
-function pickRandom(usedPhrases) {
-    const available = phrases.filter(p => !usedPhrases.includes(p.phrase));
-    if (available.length === 0) return phrases[Math.floor(Math.random() * phrases.length)];
-    return available[Math.floor(Math.random() * available.length)];
-}
+const ROUND_PHRASES = {
+    1: { category: 'Powiedzenie', phrase: 'CICHA WODA BRZEGI RWIE' },
+    2: { category: 'Geografia', phrase: 'PRZYROST NATURALNY LUDNOŚCI' },
+    3: { category: 'Życie codzienne', phrase: 'SPÓŹNIENIE DO PRACY RANO' },
+    4: { category: 'Wyrażenia', phrase: 'SIÓDME NIEBO SZCZĘŚCIA' },
+    5: { category: 'Powiedzenie', phrase: 'FORTUNA KOŁEM SIĘ TOCZY' },
+    6: { category: 'Życie codzienne', phrase: 'OGLĄDANIE SERIALU WIECZOREM' },
+    7: { category: 'Wyrażenia', phrase: 'WĘZEŁ GORDYJSKI PROBLEMU' },
+};
 
 export default function RoundSetup() {
     const { state, dispatch } = useGame();
     const cfg = ROUND_CONFIG[state.round] || ROUND_CONFIG[2];
-    const usedPhrases = state.usedPhrases || [];
 
-    const [phrase, setPhrase] = useState('');
-    const [category, setCategory] = useState('');
+    const fixed = ROUND_PHRASES[state.round] || ROUND_PHRASES[1];
+    const [phrase, setPhrase] = useState(fixed.phrase);
+    const [category, setCategory] = useState(fixed.category);
     const [startTeam, setStartTeam] = useState(state.currentTeamIndex);
 
-    // Auto-pick on mount
+    // Set phrase on round change
     useEffect(() => {
-        const p = pickRandom(usedPhrases);
+        const p = ROUND_PHRASES[state.round] || ROUND_PHRASES[1];
         setPhrase(p.phrase);
         setCategory(p.category);
-    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [state.round]);
 
     const handleStart = () => {
         if (!phrase.trim() || !category.trim()) return;
@@ -30,12 +33,6 @@ export default function RoundSetup() {
             dispatch({ type: 'SET_TEAM', payload: { index: startTeam } });
         }
         dispatch({ type: 'START_ROUND', payload: { phrase: phrase.trim(), category: category.trim() } });
-    };
-
-    const reroll = () => {
-        const p = pickRandom([...usedPhrases, phrase]);
-        setPhrase(p.phrase);
-        setCategory(p.category);
     };
 
     return (
@@ -72,9 +69,6 @@ export default function RoundSetup() {
                             style={{ textTransform: 'uppercase', letterSpacing: '0.1em' }}
                         />
                     </label>
-                    <button className="btn btn--ghost btn--sm" onClick={reroll}>
-                        Inne hasło
-                    </button>
 
                     {cfg.type !== 'auto' && (
                         <label className="form-label">

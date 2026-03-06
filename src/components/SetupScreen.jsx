@@ -4,9 +4,15 @@ import { useGame, TEAM_COLORS } from '../context/GameContext';
 export default function SetupScreen() {
     const { dispatch } = useGame();
     const [teamCount, setTeamCount] = useState(4);
-    const [names, setNames] = useState(['', '', '', '', '']);
+    const [names, setNames] = useState(['WEAiI', 'WMiBM', 'WZIMK', 'Energis', '']);
     // Each team gets an array of individual member names
-    const [members, setMembers] = useState([['', ''], ['', ''], ['', ''], ['', ''], ['', '']]);
+    const [members, setMembers] = useState([
+        ['Pani Ania', 'Pan Jakub', 'dr Strączyński', 'dr Kaźmierczyk'],
+        ['Pan Wojtek', 'Pani Żaneta', 'prof Takosoglu', 'dr Piotrowska'],
+        ['Pan Jakub', 'Pani Asia', 'prof Bojczuk', 'dr Kruk'],
+        ['Pani Julia', 'Pan Sebastian', 'dr Cieńciała', 'prof Kozłowski'],
+        ['', ''],
+    ]);
 
     const updateName = (i, value) => {
         const copy = [...names];

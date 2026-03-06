@@ -350,6 +350,8 @@ function gameReducer(state, action) {
         wheelValue: isAcc ? state.wheelValue : 0,
         turnPhase: state.roundType === 'standard' ? 'spin' : 'consonant',
         accTimerActive: false,
+        lastSoundEvent: 'wrongSolve',
+        soundSeq: (state.soundSeq || 0) + 1,
       });
     }
 
@@ -363,6 +365,8 @@ function gameReducer(state, action) {
         currentTeamIndex: nextTeamIndex(state.currentTeamIndex, state.teams.length, state.eliminatedTeams),
         wheelValue: 0,
         turnPhase: 'spin',
+        lastSoundEvent: 'bankrut',
+        soundSeq: (state.soundSeq || 0) + 1,
       });
     }
 
@@ -401,6 +405,8 @@ function gameReducer(state, action) {
         wheelValue: state.roundType === 'accelerated' ? state.wheelValue : 0,
         turnPhase: state.roundType === 'standard' ? 'spin' : 'consonant',
         accTimerActive: false,
+        lastSoundEvent: state.roundType === 'standard' ? 'bankrut' : null,
+        soundSeq: (state.soundSeq || 0) + 1,
       });
     }
 
@@ -648,16 +654,35 @@ export function GameProvider({ children, isDisplay = false }) {
     rawDispatch({ type: 'UNDO' });
   }, []);
 
-  // HOST: persist state
+  // HOST: persist state to localStorage + push to server for audience sync
   useEffect(() => {
-    if (!isDisplay) writeSavedState(state);
+    if (!isDisplay) {
+      writeSavedState(state);
+      // Push to server for cross-device audience sync
+      fetch('/api/game-state', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(state),
+      }).catch(() => { /* server might not be available */ });
+    }
   }, [state, isDisplay]);
 
-  // DISPLAY: poll localStorage
+  // DISPLAY: poll server for cross-device sync, fall back to localStorage
   useEffect(() => {
     if (!isDisplay) return;
     let lastRaw = '';
-    const tick = () => {
+    const tick = async () => {
+      try {
+        // Try server first (works cross-device)
+        const res = await fetch('/api/game-state');
+        const raw = await res.text();
+        if (raw && raw !== '{}' && raw !== lastRaw) {
+          lastRaw = raw;
+          rawDispatch({ type: '_SYNC', payload: JSON.parse(raw) });
+          return;
+        }
+      } catch { /* server unavailable, fall back */ }
+      // Fallback: localStorage (same browser only)
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw && raw !== lastRaw) {
         lastRaw = raw;
@@ -665,7 +690,7 @@ export function GameProvider({ children, isDisplay = false }) {
       }
     };
     tick();
-    const id = setInterval(tick, 200);
+    const id = setInterval(tick, 500);
     return () => clearInterval(id);
   }, [isDisplay]);
 

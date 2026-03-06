@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useGame, ROUND_CONFIG, TEAM_COLORS } from '../context/GameContext';
+import { soundLetterHit, soundLetterMiss, soundCorrectSolve, soundWrongSolve, soundBankrut, soundBuzz, startWaitingSound, stopWaitingSound } from '../utils/sounds';
 
 const COLS = 14;
 const ROWS = 6;
@@ -64,6 +65,10 @@ function buildGrid(phrase, revealedSet) {
             for (let w = 0; w < wordsInRow.length; w++) {
                 if (w > 0) cells.push({ type: 'gap' });
                 for (const ch of wordsInRow[w]) {
+                    if (ch === ' ') {
+                        cells.push({ type: 'gap' });
+                        continue;
+                    }
                     const upper = ch.toUpperCase();
                     const isLetter = /[A-ZĄĆĘŁŃÓŚŹŻ]/.test(upper);
                     if (isLetter) {
@@ -91,10 +96,130 @@ function buildGrid(phrase, revealedSet) {
 
 export default function PuzzleDisplay() {
     const { state } = useGame();
-    const { stage, phrase, category, revealedLetters, round, currentTeamIndex, roundActive, roundType, teams, accTimerActive } = state;
+    const { stage, phrase, category, revealedLetters, round, currentTeamIndex, roundActive, roundType, teams, accTimerActive, guessedLetters } = state;
     const cfg = ROUND_CONFIG[round] || {};
     const teamColor = TEAM_COLORS[currentTeamIndex] || '#888';
     const currentTeam = teams?.[currentTeamIndex];
+
+    // Track previous state for sound triggers
+    const prevRef = useRef({
+        revealedCount: revealedLetters?.length || 0,
+        guessedCount: guessedLetters?.length || 0,
+        roundActive: roundActive,
+        buzzedTeam: null,
+        round: round,
+        ready: false,
+    });
+
+    // Poll buzz API for frame glow + waiting sound
+    const [buzzedTeam, setBuzzedTeam] = useState(null);
+    const [buzzActive, setBuzzActive] = useState(false);
+    useEffect(() => {
+        if (roundType !== 'auto') { stopWaitingSound(); return; }
+        const poll = async () => {
+            try {
+                const res = await fetch('/api/buzz');
+                const data = await res.json();
+                setBuzzedTeam(data.buzzedTeam);
+                setBuzzActive(data.active || false);
+            } catch { /* ignore */ }
+        };
+        poll();
+        const id = setInterval(poll, 300);
+        return () => { clearInterval(id); stopWaitingSound(); };
+    }, [roundType, roundActive]);
+
+    // Waiting sound: play while buzzer is active and nobody buzzed
+    const prevBuzzRef = useRef(null);
+    useEffect(() => {
+        if (buzzActive && buzzedTeam === null) {
+            startWaitingSound();
+        } else {
+            stopWaitingSound();
+            // Play buzz press sound when someone just buzzed
+            if (buzzedTeam !== null && prevBuzzRef.current === null) {
+                try { soundBuzz(); } catch { }
+            }
+        }
+        prevBuzzRef.current = buzzedTeam;
+        return () => stopWaitingSound();
+    }, [buzzActive, buzzedTeam]);
+
+    // Sound: bankrut / stop / wrong solve (from explicit state event)
+    const prevSoundSeq = useRef(state.soundSeq || 0);
+    useEffect(() => {
+        const seq = state.soundSeq || 0;
+        const evt = state.lastSoundEvent;
+        if (evt && seq !== prevSoundSeq.current) {
+            try {
+                if (evt === 'bankrut') soundBankrut();
+                else if (evt === 'wrongSolve') soundWrongSolve();
+            } catch { }
+        }
+        prevSoundSeq.current = seq;
+    }, [state.soundSeq, state.lastSoundEvent]);
+
+    // Sound: letter hit / miss
+    useEffect(() => {
+        const prev = prevRef.current;
+        if (stage !== 'playing') return;
+        const newRevealed = revealedLetters.length;
+        const newGuessed = guessedLetters.length;
+
+        // Skip initial sync, play on every subsequent guess
+        if (!prev.ready) {
+            prev.ready = true;
+            prev.revealedCount = newRevealed;
+            prev.guessedCount = newGuessed;
+            return;
+        }
+
+        if (newGuessed > prev.guessedCount) {
+            try {
+                if (newRevealed > prev.revealedCount) {
+                    soundLetterHit();
+                } else {
+                    soundLetterMiss();
+                }
+            } catch { }
+        }
+        prev.revealedCount = newRevealed;
+        prev.guessedCount = newGuessed;
+    }, [revealedLetters.length, guessedLetters.length, stage]);
+
+    // Sound: solve (correct = roundActive went false with all revealed)
+    useEffect(() => {
+        const prev = prevRef.current;
+        if (prev.roundActive && !roundActive && stage === 'playing' && phrase) {
+            try {
+                const allRevealed = new Set(phrase.replace(/[^A-ZĄĆĘŁŃÓŚŹŻ]/gi, '').toUpperCase().split(''));
+                const revealed = new Set(revealedLetters);
+                const solved = [...allRevealed].every(ch => revealed.has(ch));
+                if (solved) soundCorrectSolve();
+            } catch { }
+        }
+        prev.roundActive = roundActive;
+    }, [roundActive, stage, phrase, revealedLetters]);
+
+    // Reset counters on round change
+    useEffect(() => {
+        const prev = prevRef.current;
+        if (round !== prev.round) {
+            prev.revealedCount = 0;
+            prev.guessedCount = 0;
+            prev.round = round;
+            prev.ready = false;
+        }
+    }, [round]);
+
+    // Timer countdown for display (R3)
+    const [displayTimer, setDisplayTimer] = useState(0);
+    useEffect(() => {
+        if (!accTimerActive) { setDisplayTimer(0); return; }
+        setDisplayTimer(3);
+        const id = setInterval(() => setDisplayTimer(p => Math.max(0, p - 1)), 1000);
+        return () => clearInterval(id);
+    }, [accTimerActive]);
 
     if (stage === 'setup') {
         return (
@@ -106,7 +231,7 @@ export default function PuzzleDisplay() {
         );
     }
 
-    if (stage === 'results') {
+    if (stage === 'results' || stage === 'superfinaleSetup') {
         return (
             <div className="pz-root">
                 <div className="pz-center">
@@ -130,22 +255,6 @@ export default function PuzzleDisplay() {
     const revealedSet = new Set(revealedLetters);
     const grid = buildGrid(phrase, revealedSet);
 
-    // Poll buzz API for frame glow
-    const [buzzedTeam, setBuzzedTeam] = useState(null);
-    useEffect(() => {
-        if (roundType !== 'auto') return;
-        const poll = async () => {
-            try {
-                const res = await fetch('/api/buzz');
-                const data = await res.json();
-                setBuzzedTeam(data.buzzedTeam);
-            } catch { /* ignore */ }
-        };
-        poll();
-        const id = setInterval(poll, 300);
-        return () => clearInterval(id);
-    }, [roundType, roundActive]);
-
     // Check if phrase is solved (all letters revealed, round not active)
     const isSolved = !roundActive && stage === 'playing' && phrase &&
         revealedLetters.length >= new Set(phrase.replace(/[^A-ZĄĆĘŁŃÓŚŹŻ]/g, '').split('')).size;
@@ -163,14 +272,6 @@ export default function PuzzleDisplay() {
         frameStyle = { borderColor: teamColor, boxShadow: `0 0 60px ${teamColor}44, 0 0 120px ${teamColor}22, inset 0 0 30px ${teamColor}10` };
     }
 
-    // Timer countdown for display (R3)
-    const [displayTimer, setDisplayTimer] = useState(0);
-    useEffect(() => {
-        if (!accTimerActive) { setDisplayTimer(0); return; }
-        setDisplayTimer(3);
-        const id = setInterval(() => setDisplayTimer(p => Math.max(0, p - 1)), 1000);
-        return () => clearInterval(id);
-    }, [accTimerActive]);
 
     return (
         <div className="pz-root">

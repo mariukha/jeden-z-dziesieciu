@@ -34,6 +34,7 @@ function buildGrid(phrase, revealedSet) {
             for (let w = 0; w < rg[gi].length; w++) {
                 if (w > 0) cells.push({ type: 'gap' });
                 for (const ch of rg[gi][w]) {
+                    if (ch === ' ') { cells.push({ type: 'gap' }); continue; }
                     const u = ch.toUpperCase();
                     cells.push(/[A-ZĄĆĘŁŃÓŚŹŻ]/.test(u) ? { type: 'letter', char: u, revealed: revealedSet.has(u) } : { type: 'punct', char: ch });
                 }
@@ -150,6 +151,7 @@ export default function AdminPanel() {
 
     const handleBuzzWrong = () => {
         buzzControl('wrong');
+        dispatch({ type: 'WRONG_PHRASE' });
         // Don't auto-resume — admin presses Start manually
         // Just stop the auto-reveal if it's running
         if (autoRevealActive) {

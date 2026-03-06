@@ -9,4 +9,9 @@ export default defineConfig({
     host: true, // expose on local network for phone access
     allowedHosts: ['mariukha.edu.pl', 'www.mariukha.edu.pl'],
   },
+  preview: {
+    host: true, // expose preview server
+    port: 5173,
+    allowedHosts: ['mariukha.edu.pl', 'www.mariukha.edu.pl'],
+  }
 })
